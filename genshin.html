@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TABLO · Тейват</title>
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=PT+Serif+Caption&family=Oxanium:wght@300;400;500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/overlays.css">
+<link rel="stylesheet" href="assets/css/widgets.css">
+<link rel="stylesheet" href="assets/css/genshin.css">
+</head>
+<body>
+<header class="top">
+  <div class="logo"><span class="logo-mark">▲</span>TABLO</div>
+  <div class="flex1"></div>
+</header>
+
+<main class="wrap">
+  <section class="profile">
+    <div class="pav" id="pAv">◈</div>
+    <div class="pname" id="pName">…</div>
+    <div class="uidcard"><span>UID</span><b id="uidTop">000 000 000</b></div>
+    <div class="banner">
+      <img class="bn-art" id="bnArt" alt="">
+      <div class="bn-info">
+        <div><span class="bn-name" id="bnName">…</span> <span class="bn-reg">EU</span></div>
+        <div class="bn-code" id="bnCode">…</div>
+      </div>
+      <div class="bn-btns">
+        <button class="ibtn" id="gearTop" title="Настройки"><img data-ic="gear" alt=""></button>
+        <button class="ibtn" id="btnCopyUid" title="Скопировать UID"><img data-ic="copy" alt=""></button>
+      </div>
+    </div>
+    <div class="uid-row">
+      <input id="enkUid" type="text" placeholder="UID">
+      <button class="gbtn" id="enkRefresh" title="Обновить">⟳</button>
+    </div>
+  </section>
+
+  <div class="showrow">
+    <span class="lbl">ПОКАЗ</span>
+    <button class="ibtn" id="refChips" title="Обновить витрину">⟳</button>
+    <div class="chips" id="chipsShow"></div>
+    <div class="tools">
+      <button class="ibtn" id="btnSearch"><img data-ic="search" alt="">Поиск</button>
+      <button class="ibtn" id="gearShow" title="Настройки"><img data-ic="gear" alt=""></button>
+    </div>
+  </div>
+
+  <div class="buildrow">
+    <span class="lbl">СОХРАНЁННЫЕ СБОРКИ</span>
+    <span class="arr" id="buildFold">⌄</span>
+    <div class="fils" id="buildFilters">
+      <span class="fil act" data-f="el" title="По стихии"><img data-el="pyro" alt=""></span>
+      <span class="fil" data-f="wpn" title="По оружию"><img data-ic="inv_wpn" alt=""></span>
+      <span class="fil" data-f="rar" title="По редкости"><img data-ic="star" alt=""></span>
+      <span class="fil" data-f="cons" title="По созвездиям"><img data-ic="cons" alt=""></span>
+    </div>
+  </div>
+  <div class="buildwrap" id="chipsBuilds"></div>
+
+  <section class="card" id="bigCard">
+    <div class="card-bg" id="cardBg"></div>
+    <div class="card-shade"></div>
+    <div class="card-splash" id="cardSplash"></div>
+    <canvas class="fx" id="cardFx"></canvas>
+    <div class="card-inner">
+      <section class="sec-l" id="secL"></section>
+      <section class="sec-m" id="secM"></section>
+      <section class="sec-r" id="secR"></section>
+    </div>
+    <div class="subcount" id="subCount"></div>
+  </section>
+
+  <div class="cardbar">
+    <button class="b-share" id="btnShare"><img data-ic="share" alt="">SHARE</button>
+    <button class="b-edit" id="btnEdit">✎ РЕДАКТИРОВАТЬ</button>
+  </div>
+
+  <div class="editbar hidden" id="editBar">
+    <div class="eb-row">
+      <label class="eb-f">Своя подпись<input type="text" id="capInput" placeholder="Своя подпись"></label>
+      <label class="eb-f">Своё изображение
+        <span class="filepick">🖼 Заменить изображение
+          <input type="file" id="imgInput" accept="image/*" class="hidden"></span></label>
+    </div>
+    <label class="tgl on" id="chkAdaptive"><span class="dia">◆</span> Адаптивный цвет</label>
+    <div class="eb-row">
+      <button class="b-ok" id="btnApply">✓ ПРИМЕНИТЬ</button>
+      <button class="b-x" id="btnCancel">✕</button>
+    </div>
+  </div>
+
+  <div class="toggles" id="toggles"></div>
+
+  <div class="extrow">
+    <button id="btnAkasha">🜲 Открыть в Акаде</button>
+    <button id="btnASPrime">▦ Открыть в калькуляторе ASPrime</button>
+  </div>
+
+  <div class="sectlabel">ПЛАНЫ ПРОКАЧКИ</div>
+  <section class="plans-hero"><div id="cpPlans"></div></section>
+
+  <details class="clp" id="sidePanel">
+    <summary><img data-ic="journal" alt=""><span>ПЕРСОНАЖИ // ПАНЕЛЬ</span><span class="arr">⮞</span></summary>
+    <div class="clp-body">
+      <div class="pgrid">
+        <div class="cp-roster" id="cpRoster"></div>
+        <div id="cpCard"></div>
+      </div>
+      <div class="sectlabel mt16">Журнал изменений</div>
+      <div id="clogRows"></div><div class="clog-more" id="clogMore"></div>
+      <div class="sectlabel">Глобальный todo</div>
+      <div id="todoRows"></div>
+    </div>
+  </details>
+</main>
+
+<div class="vh">
+  <div id="enkProfile"></div><div id="enkRows"></div><div id="buildRows"></div>
+</div>
+
+<div class="search-panel hidden" id="searchPanel">
+  <div class="s-in"><span>🔍</span><input id="searchInput" placeholder="Поиск"><button class="b-x" id="searchClose">✕</button></div>
+  <div class="s-body" id="searchBody"></div>
+</div>
+<div class="gear-menu hidden" id="gearMenu">
+  <label><input type="checkbox" id="optSide" checked> Автоматически открывать боковую панель</label>
+  <label><input type="checkbox" id="optNames"> Скрыть имена</label>
+</div>
+
+<script src="assets/js/genshin_js/gs_core.js" defer></script>
+<script src="assets/js/genshin_js/gs_roster_data.js" defer></script>
+<script src="assets/js/genshin_js/gs_roster.js" defer></script>
+<script src="assets/js/genshin_js/gs_guides.js" defer></script>
+<script src="assets/js/genshin_js/gs_calc.js" defer></script>
+<script src="assets/js/genshin_js/gs_radar.js" defer></script>
+<script src="assets/js/genshin_js/gs_card.js" defer></script>
+<script src="assets/js/genshin_js/gs_enka_core.js" defer></script>
+<script src="assets/js/genshin_js/gs_enka_ui.js" defer></script>
+<script src="assets/js/genshin_js/gs_journal.js" defer></script>
+<script src="assets/js/genshin_js/gs_mats.js" defer></script>
+<script src="assets/js/genshin_js/gs_profile.js" defer></script>
+</body>
+</html>

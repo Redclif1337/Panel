@@ -1,0 +1,60 @@
+/* ============================================================
+   TABLO — base.css
+   Reset, база документа, фон-канвас, плашка ошибок,
+   прелоадер, скроллбары
+   ============================================================ */
+
+/* ---------- reset ---------- */
+*{margin:0;padding:0;box-sizing:border-box}
+html{scrollbar-width:thin}
+button{font:inherit;cursor:pointer;background:none;border:none;color:inherit}
+input,textarea,select{font:inherit}
+a{color:inherit;text-decoration:none}
+::selection{background:rgba(150,170,200,.35);color:#0b0d10}
+
+body{
+  font-family:'PT Serif Caption',serif;
+  background:#0b0d10;color:#dfe2e8;
+  min-height:100vh;overflow-x:hidden;
+}
+
+#bg{position:fixed;inset:0;z-index:-2;opacity:.55}
+
+#jserr{
+  display:none;position:fixed;bottom:0;left:0;right:0;z-index:9999;
+  background:#8a2f2a;color:#fff;padding:8px 14px;font-size:13px;
+  font-family:monospace;white-space:pre-wrap;
+}
+
+/* ---------- прелоадер ---------- */
+#siteLoader{
+  position:fixed;inset:0;z-index:9000;
+  background:#0b0d10;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  transition:opacity .5s ease;
+}
+#siteLoader.off{opacity:0;pointer-events:none}
+.ldr-line{width:min(520px,60vw);height:1px;opacity:.7}
+.ldr-line.a{margin-bottom:6px}
+.ldr-line.b{margin-top:6px}
+.ldr-stage{position:relative;width:120px;height:120px}
+.ldr-stage i{
+  position:absolute;width:6px;height:6px;border-radius:50%;
+  background:#c9d1dc;animation:ldrPulse 1.2s ease-in-out infinite;
+}
+.ldr-stage i:nth-child(1){left:24px;top:24px}
+.ldr-stage i:nth-child(2){left:57px;top:10px;animation-delay:.2s}
+.ldr-stage i:nth-child(3){left:90px;top:24px;animation-delay:.4s}
+.ldr-c{position:absolute;width:22px;height:22px;border:1px solid #c9d1dc;opacity:.5}
+.ldr-c.tl{left:0;top:0;border-width:1px 0 0 1px}
+.ldr-c.tr{right:0;top:0;border-width:1px 1px 0 0}
+.ldr-c.bl{left:0;bottom:0;border-width:0 0 1px 1px}
+.ldr-c.br{right:0;bottom:0;border-width:0 1px 1px 0}
+@keyframes ldrPulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.ldr-label{font-size:.7rem;letter-spacing:.6em;color:#cdd4dd;text-indent:.6em}
+.ldr-status{font-size:.68rem;letter-spacing:.15em;color:#8d939d}
+
+/* ---------- скроллбары ---------- */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#2a303a;border-radius:0}
+::-webkit-scrollbar-track{background:#0b0d10}

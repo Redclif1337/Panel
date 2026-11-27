@@ -1,0 +1,392 @@
+/* ============================================================
+   TABLO — themes.css (часть 1: GILDED)
+   Тема 1 — GILDED (Horizon Zero Dawn / Crysis)
+   Холодная сталь, срезанные углы, золотые акценты
+   Фон: assets/img/hero.jpg; если файла нет — заливка-фолбэк
+   ============================================================ */
+
+body[data-theme="gilded"]{
+  --bg:#0b0d10;--bg2:#12151a;--panel:#15181e;--panel2:#1b1f26;
+  --line:rgba(168,176,188,.22);--line2:rgba(216,192,140,.6);
+  --txt:#e2e5ea;--txt2:#8d939d;--accent:#b9c1cd;--accent2:#ead9ac;
+  --danger:#c96a5a;--ok:#9dbb7a;
+  font-family:'Oxanium','PT Serif Caption',serif;
+  color:var(--txt);
+}
+body[data-theme="gilded"]::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:#101622 url('../img/hero.jpg') center/cover no-repeat;
+  opacity:.35;filter:saturate(.55) brightness(.7);
+}
+
+body[data-theme="gilded"]::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(165,185,215,.08),transparent 55%),
+    radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.75),transparent 60%),
+    linear-gradient(180deg,rgba(8,9,12,.55),rgba(8,9,12,.88));
+}
+body[data-theme="gilded"] .hero-bg{
+  background:#101622 url('../img/hero.jpg') center 30%/cover no-repeat;
+}
+
+body[data-theme="gilded"] .topbar::after{
+  content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;opacity:.45;
+  background:repeating-linear-gradient(90deg,rgba(216,192,140,.55) 0 1px,transparent 1px 28px);
+}
+body[data-theme="gilded"] .sect-name{font-family:'Prata',serif}
+/* время: левая Γ сверху и перевёрнутая Γ в правом нижнем углу */
+body[data-theme="gilded"] .hero .time{
+  font-family:'Oxanium',sans-serif;font-weight:300;
+  letter-spacing:.22em;text-indent:.22em;position:relative;padding:0 .3em;
+}
+body[data-theme="gilded"] .hero .time::before,
+body[data-theme="gilded"] .hero .time::after{
+  content:'';position:absolute;width:16px;height:26px;
+  border:0 solid rgba(216,192,140,.65);
+}
+body[data-theme="gilded"] .hero .time::before{
+  left:-34px;top:-12px;border-left-width:1px;border-top-width:1px;
+  filter:drop-shadow(0 0 6px rgba(216,192,140,.4));
+}
+body[data-theme="gilded"] .hero .time::after{
+  right:-34px;bottom:-12px;border-right-width:1px;border-bottom-width:1px;
+  filter:drop-shadow(0 0 6px rgba(216,192,140,.4));
+}
+/* панели: срезанные углы, сканирующая полоса */
+body[data-theme="gilded"] .glass{
+  clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
+  border-color:rgba(216,192,140,.3);
+}
+body[data-theme="gilded"] .glass::before,
+body[data-theme="gilded"] .glass::after{content:none}
+body[data-theme="gilded"] .g-head{position:relative;overflow:hidden}
+body[data-theme="gilded"] .g-head span:first-child::before{content:'// ';color:#ead9ac}
+body[data-theme="gilded"] .g-head::after{
+  content:'';position:absolute;top:0;bottom:0;width:70px;
+  background:linear-gradient(90deg,transparent,rgba(216,192,140,.14),transparent);
+  animation:scanX 7s linear infinite;
+}
+@keyframes scanX{0%{left:-15%}100%{left:110%}}
+body[data-theme="gilded"] .q-btn{border-color:rgba(216,192,140,.4);color:#ead9ac}
+body[data-theme="gilded"] .q-btn:hover{background:rgba(216,192,140,.15);border-color:#ead9ac}
+body[data-theme="gilded"] .scroll-hint span{background:linear-gradient(180deg,transparent,rgba(234,217,172,.9),transparent)}
+body[data-theme="gilded"] .hs-slide .inner{
+  background:linear-gradient(160deg,rgba(24,27,33,.92),rgba(11,13,16,.96));
+  border:1px solid rgba(216,192,140,.35);
+  clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
+}
+body[data-theme="gilded"] .hs-slide .num{color:#cdd4dd;font-family:'Prata',serif}
+body[data-theme="gilded"] .hs-dots button.act,
+body[data-theme="gilded"] .side-dots button.act{background:#ead9ac;box-shadow:0 0 8px rgba(216,192,140,.55)}
+
+/* ============================================================
+   ТЕМА 2 — FOREST (Vampyr: готический Лондон)
+   Пепельно-чёрный, приглушённый багрец, антиква, зерно плёнки
+   Фон: assets/img/hero-forest.jpg; если файла нет — заливка-фолбэк
+   ============================================================ */
+body[data-theme="forest"]{
+  --bg:#0d0c0f;--bg2:#141018;--panel:#1a141d;--panel2:#221b26;
+  --line:rgba(214,190,150,.26);--line2:rgba(214,190,150,.7);
+  --txt:#e8e2d3;--txt2:#a8a291;--accent:#a8473f;--accent2:#e6d9b4;
+  --danger:#c96a5a;--ok:#9dbb7a;
+  background:
+    linear-gradient(180deg,rgba(10,10,13,.45),rgba(10,10,13,.85)),
+    linear-gradient(160deg,#1c1622 0%,#121015 55%,#0d0c0f 100%);
+  font-family:'Cormorant Garamond','PT Serif Caption',serif;
+  color:var(--txt);
+}
+body[data-theme="forest"]::after{
+  content:'';position:fixed;inset:0;z-index:9400;pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 2px),
+    radial-gradient(ellipse at 50% 40%,transparent 45%,rgba(0,0,0,.5) 100%);
+}
+body[data-theme="forest"] ::selection{background:rgba(156,61,56,.35);color:#0d0c0f}
+body[data-theme="forest"] .hero-bg{
+  background:#120e16 url('../img/hero-forest.jpg') center 30%/cover no-repeat;
+  filter:brightness(.62) saturate(.55);
+}
+
+body[data-theme="forest"] .topbar{
+  background:linear-gradient(180deg,rgba(12,10,14,.92),rgba(12,10,14,.7));
+  border-bottom:1px solid rgba(214,190,150,.22);
+}
+
+
+
+body[data-theme="forest"] .hero .time{
+  font-family:'Cormorant Garamond',serif;font-weight:500;color:#efe8d6;
+  text-shadow:0 0 30px rgba(156,61,56,.35),0 2px 14px rgba(0,0,0,.9);
+}
+body[data-theme="forest"] .sect-name{font-family:'Cormorant Garamond',serif;font-size:1.7rem;letter-spacing:.34em}
+body[data-theme="forest"] .sect-num{color:#a8473f;font-family:inherit;font-size:1.1rem}
+body[data-theme="forest"] .sect-head::after{content:'';flex:0 0 70px;height:1px;background:#a8473f}
+body[data-theme="forest"] .glass{
+  background:linear-gradient(170deg,rgba(34,28,38,.9),rgba(16,13,18,.94));
+  border:1px solid rgba(214,190,150,.3);
+  outline:1px solid rgba(214,190,150,.07);outline-offset:4px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+body[data-theme="forest"] .glass::before,
+body[data-theme="forest"] .glass::after{content:none}
+
+body[data-theme="forest"] .g-badge{font-size:.75rem}
+body[data-theme="forest"] .task-item{
+  border-left-color:rgba(156,61,56,.55);
+  background:linear-gradient(90deg,rgba(156,61,56,.07),transparent 60%);
+}
+body[data-theme="forest"] .btn-accent,
+body[data-theme="forest"] .gbtn{
+  background:transparent;border:1px solid rgba(214,190,150,.55);color:#e6d9b4;
+  box-shadow:none;font-size:.9rem;
+}
+body[data-theme="forest"] .btn-accent:hover,
+body[data-theme="forest"] .gbtn:hover{background:#a8473f;border-color:#a8473f;color:#f5efe2;box-shadow:0 0 24px rgba(156,61,56,.4)}
+body[data-theme="forest"] .q-btn{border-color:rgba(214,190,150,.4);color:#e8e2d3}
+body[data-theme="forest"] .q-btn:hover{border-color:#e6d9b4;color:#e6d9b4}
+body[data-theme="forest"] .q-link{font-size:.85rem}
+body[data-theme="forest"] .hs-slide .inner{
+  background:linear-gradient(170deg,rgba(30,25,36,.92),rgba(14,12,16,.96));
+  border:1px solid rgba(214,190,150,.25);
+}
+body[data-theme="forest"] .hs-slide .num{color:#a8473f;font-family:'Cormorant Garamond',serif}
+body[data-theme="forest"] .hs-slide h3{font-size:1.15rem}
+body[data-theme="forest"] .hs-slide p{font-size:1rem;line-height:1.85}
+body[data-theme="forest"] .hs-dots button.act,
+body[data-theme="forest"] .side-dots button.act{background:#e6d9b4;box-shadow:0 0 8px rgba(224,211,174,.5)}
+body[data-theme="forest"] .sw-panel .task-item{font-size:.9rem}
+body[data-theme="forest"] .sw-panel .task-input-wrapper input{font-size:.92rem}
+body[data-theme="forest"] #notesInline{font-size:.95rem}
+body[data-theme="forest"] .overlay{background:rgba(8,7,10,.92)}
+body[data-theme="forest"] .page-box{
+  background:linear-gradient(170deg,#1a1420,#0d0c10);
+  border:1px solid rgba(214,190,150,.25);box-shadow:0 40px 90px rgba(0,0,0,.7);
+}
+body[data-theme="forest"] .page-head{border-bottom:1px solid rgba(214,190,150,.3);color:#c9bd9a;font-size:.9rem}
+body[data-theme="forest"] .page-close{font-size:.8rem}
+body[data-theme="forest"] .med-tile{
+  background:linear-gradient(165deg,rgba(30,25,34,.92),rgba(14,12,16,.96));
+  border:1px solid rgba(214,190,150,.22);
+}
+body[data-theme="forest"] .med-tile:hover{border-color:rgba(214,190,150,.55);box-shadow:0 0 24px rgba(156,61,56,.25)}
+body[data-theme="forest"] .med-tile .nm{font-size:.95rem}
+body[data-theme="forest"] .med-tile .sub{font-size:.75rem}
+body[data-theme="forest"] .med-tile .prog i{background:linear-gradient(90deg,#5a2320,#c9a86a)}
+body[data-theme="forest"] .med-crumb{font-size:.9rem}
+body[data-theme="forest"] .med-root{font-size:.8rem}
+body[data-theme="forest"] .pl-box{background:#07060a}
+body[data-theme="forest"] .pl-center button,
+body[data-theme="forest"] .pc-btn{background:rgba(16,13,18,.9);border:1px solid rgba(214,190,150,.3);color:#d8d3c6}
+body[data-theme="forest"] .pl-center .pc-big{border-color:rgba(214,190,150,.55)}
+body[data-theme="forest"] #plBar{background:rgba(214,190,150,.15)}
+body[data-theme="forest"] #plBarFill{background:linear-gradient(90deg,#5a2320,#e0d3ae)}
+body[data-theme="forest"] #plKnob{background:#e0d3ae;box-shadow:0 0 12px rgba(224,211,174,.8)}
+body[data-theme="forest"] .pl-intro .num{
+  font-family:'Cormorant Garamond',serif;color:#efe8d6;
+  text-shadow:0 0 60px rgba(224,211,174,.4),0 4px 18px rgba(0,0,0,.9);
+}
+body[data-theme="forest"] .pl-intro .underline{background:linear-gradient(90deg,transparent,#e0d3ae,transparent)}
+body[data-theme="forest"] .ptitle{color:#efe8d6;font-family:'Cormorant Garamond',serif}
+body[data-theme="forest"] .pbtns button{border-color:rgba(214,190,150,.35);color:#d8d3c6}
+body[data-theme="forest"] .pbtns button:hover{border-color:#e0d3ae;color:#fff;background:rgba(156,61,56,.15)}
+body[data-theme="forest"] .ep-grid button.cur{border-color:rgba(214,190,150,.6);color:#e0d3ae}
+body[data-theme="forest"] #palette{background:rgba(8,7,10,.85)}
+body[data-theme="forest"] .pal-box{
+  background:linear-gradient(170deg,#1a1420,#0d0c10);border:1px solid rgba(214,190,150,.5);
+}
+body[data-theme="forest"] .pal-item.sel{background:rgba(156,61,56,.18);color:#fff}
+body[data-theme="forest"] ::-webkit-scrollbar-thumb{background:#2a2230}
+body[data-theme="forest"] ::-webkit-scrollbar-track{background:#0d0c0f}
+body[data-theme="forest"] #siteLoader{background:#0d0c0f}
+body[data-theme="forest"] .ldr-stage i{background:#e0d3ae;box-shadow:0 0 12px rgba(224,211,174,.7)}
+body[data-theme="forest"] .ldr-c{border-color:#c9bd9a}
+body[data-theme="forest"] .ldr-label{color:#c9bd9a}
+
+/* FOREST: мелкий текст — PT Serif Caption 600, читабельность */
+body[data-theme="forest"] .tb-nav button{
+  font-family:'PT Serif Caption',serif;font-weight:600;
+  font-size:.88rem;padding:16px 20px;letter-spacing:.18em;
+}
+body[data-theme="forest"] .hero .tag{
+  font-family:'PT Serif Caption',serif;font-weight:600;
+  font-size:.95rem;letter-spacing:.45em;
+  color:#c96a5a;text-shadow:0 0 14px rgba(156,61,56,.55),0 2px 8px rgba(0,0,0,.8);
+}
+body[data-theme="forest"] .hero .date{
+  font-family:'PT Serif Caption',serif;font-weight:600;
+  font-size:1rem;letter-spacing:.4em;color:#d8d1bd;
+}
+body[data-theme="forest"] .g-head span:first-child{
+  font-family:'PT Serif Caption',serif;font-weight:600;
+  color:#d3c9a8;letter-spacing:.28em;font-size:.8rem;
+}
+body[data-theme="forest"] .sw-pill{
+  font-family:'PT Serif Caption',serif;font-weight:600;font-size:.75rem;
+}
+body[data-theme="forest"] .sw-head{
+  font-family:'PT Serif Caption',serif;font-weight:600;font-size:.72rem;
+}
+body[data-theme="forest"] .lk-item{
+  font-family:'PT Serif Caption',serif;font-weight:600;font-size:.82rem;
+}
+body[data-theme="forest"] .lk-add input{font-size:.85rem}
+body[data-theme="forest"] .lk-add button{font-family:'PT Serif Caption',serif;font-weight:600;font-size:.72rem}
+body[data-theme="forest"] .tlm-hud .g-head span:first-child{font-family:'PT Serif Caption',serif;font-weight:600}
+body[data-theme="forest"] .tlm-hud .sys-item .lbl{font-family:'PT Serif Caption',serif;font-weight:600}
+body[data-theme="forest"] .sect-name,
+body[data-theme="forest"] .hero .time,
+body[data-theme="forest"] .pl-intro .num,
+body[data-theme="forest"] .ptitle{font-weight:600}
+
+
+/* ============================================================
+   ТЕМА 3 — NECRO (Detroit Become Human / Deus Ex)
+   Инженерный моно-шрифт, чертёжная сетка, циановые акценты
+   Фон: assets/img/hero-necro.jpg; если файла нет — заливка-фолбэк
+   ============================================================ */
+body[data-theme="necro"]{
+  --bg:#050607;--bg2:#0b0d10;--panel:#0d1013;--panel2:#14181c;
+  --line:rgba(159,214,255,.25);--line2:rgba(159,214,255,.7);
+  --txt:#d5d9de;--txt2:#7e858d;--accent:#9fd6ff;--accent2:#eaf6ff;
+  --danger:#c0574f;--ok:#7fae7f;
+  font-family:'Share Tech Mono','PT Serif Caption',monospace;
+  color:var(--txt);
+}
+body[data-theme="necro"]::before{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:#060a10 url('../img/hero-necro.jpg') center/cover no-repeat;
+  opacity:.85;filter:brightness(.42) saturate(.55);
+}
+body[data-theme="necro"]::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 30%,transparent 45%,rgba(3,4,5,.75) 100%),
+    linear-gradient(180deg,rgba(3,4,5,.55),rgba(3,4,5,.25) 40%,rgba(3,4,5,.85));
+}
+body[data-theme="necro"] ::selection{background:rgba(159,214,255,.3);color:#050607}
+body[data-theme="necro"] .hero-bg{
+  background:#060a10 url('../img/hero-necro.jpg') center 30%/cover no-repeat;
+}
+body[data-theme="necro"] .topbar{
+  background:linear-gradient(180deg,rgba(4,5,6,.88),rgba(4,5,6,.35));
+  border-bottom:1px solid rgba(159,214,255,.18);
+}
+body[data-theme="necro"] .tb-nav button{color:#9aa1a9;font-size:.66rem;letter-spacing:.35em;padding:19px 16px}
+body[data-theme="necro"] .tb-nav button:hover{color:#f2f4f6;background:transparent}
+body[data-theme="necro"] .tb-nav button.act{
+  color:#f2f4f6;border-bottom:1px solid #f2f4f6;background:transparent;box-shadow:none;
+}
+body[data-theme="necro"] .hero{min-height:86vh}
+body[data-theme="necro"] .hero .tag{color:#9fd6ff;letter-spacing:.7em;font-size:.64rem;text-shadow:0 0 16px rgba(120,190,255,.5)}
+body[data-theme="necro"] .hero .time{
+  font-family:'Share Tech Mono',monospace;font-weight:400;
+  font-size:clamp(3.4rem,9vw,7rem);letter-spacing:.18em;text-indent:.18em;
+  color:#eaf6ff;text-shadow:0 0 40px rgba(120,190,255,.4),0 2px 12px rgba(0,0,0,.9);
+}
+body[data-theme="necro"] .hero .date{color:#7e858d;letter-spacing:.5em}
+body[data-theme="necro"] .hero .rule{opacity:.55}
+body[data-theme="necro"] .sect-head{display:block;text-align:center}
+body[data-theme="necro"] .sect-num{color:#9fd6ff;font-size:.7rem;letter-spacing:.3em;font-family:inherit}
+body[data-theme="necro"] .sect-name{
+  display:block;margin-top:8px;font-family:'Share Tech Mono',monospace;font-weight:300;
+  font-size:1.15rem;letter-spacing:.5em;text-indent:.5em;color:#e8ebee;
+}
+body[data-theme="necro"] .sect-name::before{content:none}
+body[data-theme="necro"] .sect-head::after{
+  content:'';display:block;width:64px;height:1px;background:#9fd6ff;margin:14px auto 0;
+}
+body[data-theme="necro"] .sect-head .sect-line{display:none}
+body[data-theme="necro"] .sect-vert{color:rgba(159,214,255,.12)}
+/* панели-чертежи: сетка */
+body[data-theme="necro"] .glass{
+  background:
+    linear-gradient(rgba(60,120,180,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(60,120,180,.05) 1px,transparent 1px),
+    linear-gradient(170deg,rgba(12,16,22,.9),rgba(6,8,11,.96));
+  background-size:26px 26px,26px 26px,auto;
+  border:1px solid rgba(159,214,255,.25);clip-path:none;
+}
+body[data-theme="necro"] .glass::before,
+body[data-theme="necro"] .glass::after{content:none}
+body[data-theme="necro"] .g-head{border-bottom:1px solid rgba(159,214,255,.35);background:transparent}
+body[data-theme="necro"] .g-head span:first-child{color:#9fd6ff;font-size:.66rem}
+body[data-theme="necro"] .g-head span:first-child::before{content:'[ ';color:rgba(159,214,255,.5)}
+body[data-theme="necro"] .g-head span:first-child::after{content:' ]';color:rgba(159,214,255,.5)}
+body[data-theme="necro"] .g-badge{color:#8b929a;border:1px solid rgba(159,214,255,.3);background:transparent}
+body[data-theme="necro"] .btn-accent,
+body[data-theme="necro"] .gbtn{
+  background:transparent;border:1px solid rgba(159,214,255,.6);color:#cfeaff;
+  box-shadow:none;clip-path:none;
+}
+body[data-theme="necro"] .btn-accent:hover,
+body[data-theme="necro"] .gbtn:hover{background:rgba(159,214,255,.14);border-color:#cfeaff;box-shadow:0 0 24px rgba(120,190,255,.35)}
+body[data-theme="necro"] .q-btn{border-color:rgba(159,214,255,.4);color:#cfeaff}
+body[data-theme="necro"] .q-btn:hover{border-color:#cfeaff}
+body[data-theme="necro"] .q-link{border:1px solid rgba(159,214,255,.18);color:#9aa1a9;background:transparent}
+body[data-theme="necro"] .q-link:hover{border-color:#cfeaff;color:#cfeaff;background:transparent}
+body[data-theme="necro"] .task-item{border-left:1px solid rgba(159,214,255,.25);background:rgba(159,214,255,.03)}
+body[data-theme="necro"] .task-item:hover{border-left-color:#eaf6ff}
+body[data-theme="necro"] .task-input-wrapper input,
+body[data-theme="necro"] textarea{
+  background:rgba(6,8,10,.6);border:1px solid rgba(159,214,255,.18);color:var(--txt);
+}
+body[data-theme="necro"] .task-input-wrapper button{
+  background:transparent;border:1px solid rgba(159,214,255,.4);color:#eaf6ff;
+}
+body[data-theme="necro"] .hs-slide .inner{
+  background:linear-gradient(170deg,rgba(12,16,22,.92),rgba(6,8,11,.96));
+  border:1px solid rgba(159,214,255,.3);
+}
+body[data-theme="necro"] .hs-slide .num{color:#9fd6ff}
+body[data-theme="necro"] .hs-dots button.act,
+body[data-theme="necro"] .side-dots button.act{background:#9fd6ff;box-shadow:0 0 8px rgba(120,190,255,.6)}
+body[data-theme="necro"] .overlay{background:rgba(3,4,5,.93)}
+body[data-theme="necro"] .page-box{
+  background:rgba(9,11,14,.96);border:1px solid rgba(159,214,255,.2);
+  box-shadow:0 40px 90px rgba(0,0,0,.7);clip-path:none;
+}
+body[data-theme="necro"] .page-head{border-bottom:1px solid rgba(159,214,255,.2);color:#9fd6ff}
+body[data-theme="necro"] .cp-rtile{border:1px solid rgba(159,214,255,.14);background:rgba(10,13,16,.6);clip-path:none}
+body[data-theme="necro"] .cp-rtile.act{border-color:#eaf6ff;box-shadow:none}
+body[data-theme="necro"] .cpc-name{color:#eaf6ff;font-family:inherit;letter-spacing:.2em}
+body[data-theme="necro"] .cpc-hex{background:rgba(20,24,28,.9);border:1px solid rgba(159,214,255,.3)}
+body[data-theme="necro"] .mrow .c,
+body[data-theme="necro"] .pl-item .cnt{color:#eaf6ff}
+body[data-theme="necro"] .pl-card{border:1px solid rgba(159,214,255,.14);background:rgba(10,13,16,.6)}
+body[data-theme="necro"] .enk-name,
+body[data-theme="necro"] .pl-card .nm{color:#eaf6ff}
+body[data-theme="necro"] .med-tile{background:rgba(10,13,16,.6);border:1px solid rgba(159,214,255,.14);clip-path:none}
+body[data-theme="necro"] .med-tile:hover{border-color:#eaf6ff;box-shadow:0 0 24px rgba(159,214,255,.15)}
+body[data-theme="necro"] .med-tile .prog i{background:linear-gradient(90deg,#2a5a7a,#9fd6ff)}
+body[data-theme="necro"] .pl-box{background:#030405}
+body[data-theme="necro"] .pl-title .ov{color:#9fd6ff}
+body[data-theme="necro"] .pl-center button,
+body[data-theme="necro"] .pc-btn{background:rgba(8,10,13,.85);border:1px solid rgba(159,214,255,.25);color:#cfeaff}
+body[data-theme="necro"] .pl-center .pc-big{border-color:rgba(159,214,255,.55)}
+body[data-theme="necro"] .pl-center button:hover,
+body[data-theme="necro"] .pc-btn:hover{border-color:#eaf6ff;box-shadow:none;background:rgba(159,214,255,.1)}
+body[data-theme="necro"] #plBar{background:rgba(159,214,255,.12)}
+body[data-theme="necro"] #plBarFill{background:linear-gradient(90deg,#2a5a7a,#9fd6ff);box-shadow:none}
+body[data-theme="necro"] #plKnob{background:#eaf6ff;box-shadow:0 0 10px rgba(159,214,255,.6)}
+body[data-theme="necro"] .pl-intro .num{
+  font-family:'Share Tech Mono',monospace;font-weight:400;letter-spacing:.15em;
+  color:#eaf6ff;text-shadow:0 2px 30px rgba(0,0,0,.9);
+}
+body[data-theme="necro"] .pl-intro .underline{background:linear-gradient(90deg,transparent,#9fd6ff,transparent)}
+body[data-theme="necro"] .ptitle{color:#eaf6ff;font-family:inherit;font-weight:400;letter-spacing:.5em}
+body[data-theme="necro"] .pbtns button{border-color:rgba(159,214,255,.3);color:#d5d9de}
+body[data-theme="necro"] .pbtns button:hover{border-color:#eaf6ff;color:#fff;background:transparent}
+body[data-theme="necro"] .ep-grid button.cur{border-color:#eaf6ff;color:#fff;box-shadow:none}
+body[data-theme="necro"] #palette{background:rgba(3,4,5,.85)}
+body[data-theme="necro"] .pal-box{
+  background:rgba(9,11,14,.97);border:1px solid rgba(159,214,255,.4);
+  box-shadow:0 30px 80px rgba(0,0,0,.7);
+}
+body[data-theme="necro"] .pal-item.sel{background:rgba(159,214,255,.1);color:#fff}
+body[data-theme="necro"] ::-webkit-scrollbar-thumb{background:#1e2833}
+body[data-theme="necro"] ::-webkit-scrollbar-track{background:#050607}
+body[data-theme="necro"] #siteLoader{background:#050607}
+body[data-theme="necro"] .ldr-stage i{background:#9fd6ff;box-shadow:0 0 10px rgba(120,190,255,.7)}
+body[data-theme="necro"] .ldr-c{border-color:#9fd6ff}
+body[data-theme="necro"] .ldr-label{color:#9fd6ff;letter-spacing:.7em}

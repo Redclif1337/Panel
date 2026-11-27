@@ -1,0 +1,12 @@
+# контентные данные вне git (политика прежняя: data не храним)
+data/*
+!data/.gitkeep
+# кэш — регенерируемый мусор
+cache/
+# локальные секреты/конфиг
+py/config.local.json
+# большие бинарники ffmpeg — вне репо
+py/ffmpeg-9.1-essentials_build/
+
+# локальный прогресс-трекер (личные данные)
+py/tablo_progress.json

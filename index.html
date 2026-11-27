@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Panel</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prata&family=PT+Serif+Caption&family=Oxanium:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/layout.css">
+<link rel="stylesheet" href="assets/css/widgets.css">
+<link rel="stylesheet" href="assets/css/overlays.css">
+<link rel="stylesheet" href="assets/css/themes.css">
+</head>
+<body data-theme="gilded">
+<canvas id="bg"></canvas>
+<div id="jserr"></div>
+
+<div id="siteLoader">
+  <div class="ldr-line a"></div>
+  <div class="ldr-stage"><i></i><i></i><i></i>
+    <div class="ldr-c tl"></div><div class="ldr-c tr"></div><div class="ldr-c bl"></div><div class="ldr-c br"></div>
+  </div>
+  <div class="ldr-label">ЗАГРУЗКА</div>
+  <div class="ldr-status">инициализация Panel&hellip;</div>
+  <div class="ldr-line b"></div>
+</div>
+
+<header class="topbar">
+  <div class="tb-logo"><i></i>Panel</div>
+  <nav class="tb-nav">
+    <button data-page="home" class="act">ГЛАВНАЯ</button>
+    <button data-page="media">МЕДИАТЕКА</button>
+    <button data-page="chars">ПЕРСОНАЖИ</button>
+    <button data-page="music">МУЗЫКА</button>
+    <button data-page="cmds">⌘K</button>
+  </nav>
+  <div class="tb-right">
+    <span class="tb-hint">1–3 — ТЕМА · CTRL+K — КОМАНДЫ</span>
+    <button id="btnTheme">◈ ТЕМА</button>
+  </div>
+</header>
+
+<div class="side-dots" id="sideDots"></div>
+<div class="sect-vert">PANEL // LOCAL AGENT 8787</div>
+
+<main>
+  <section class="hero" id="sec-hero" data-sec="НАЧАЛО">
+    <div class="hero-bg"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-inner">
+      <div class="tag">LOCAL PERSONAL HUD</div>
+      <div class="time" id="heroTime">00:00:00</div>
+      <div class="date" id="heroDate">—</div>
+      <div class="hero-actions">
+        <button class="btn-accent" data-page="media">МЕДИАТЕКА</button>
+        <button class="q-btn" data-page="chars">ПЕРСОНАЖИ</button>
+        <button class="q-btn" data-page="music">МУЗЫКА</button>
+      </div>
+    </div>
+    <button class="scroll-hint" data-target="sec-media" aria-label="Вниз"><span></span></button>
+  </section>
+
+  <section class="sect" id="sec-media" data-sec="МЕДИАТЕКА">
+    <div class="sect-head rv"><span class="sect-num">01</span><span class="sect-name">Медиатека</span><div class="sect-line"></div></div>
+    <div class="hud-slider rv" id="hudSlider">
+      <button class="hs-btn prev" aria-label="Назад">‹</button>
+      <div class="hs-track" id="hsTrack">
+        <div class="hs-slide" data-page="media"><div class="inner">
+          <span class="num">01</span>
+          <div class="tx"><h3>СЕРИАЛЫ · АНИМЕ · ФИЛЬМЫ</h3><p>NAS-библиотека: плеер с дорожками, субтитрами, автопереходом между сериями и пропуском опенинга.</p></div>
+          <span class="arrow">→</span>
+        </div></div>
+        <div class="hs-slide" data-page="chars"><div class="inner">
+          <span class="num">02</span>
+          <div class="tx"><h3>GENSHIN · РОСТЕР</h3><p>Калькулятор ресурсов, планы прокачки, витрина Enka и журнал изменений.</p></div>
+          <span class="arrow">→</span>
+        </div></div>
+        <div class="hs-slide" data-page="music"><div class="inner">
+          <span class="num">03</span>
+          <div class="tx"><h3>NAVIDROME</h3><p>Музыкальная библиотека с тегами и полноценный плеер — для тебя и друзей.</p></div>
+          <span class="arrow">→</span>
+        </div></div>
+      </div>
+      <button class="hs-btn next" aria-label="Вперёд">›</button>
+      <div class="hs-dots" id="hsDots"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ТЕЛЕМЕТРИЯ: HUD-виджет, левый нижний угол -->
+<aside class="tlm-hud" id="tlmHud">
+  <div class="glass">
+    <div class="g-head"><span>ТЕЛЕМЕТРИЯ</span><span class="g-badge" id="sysBadge">ДЕМО</span></div>
+    <div class="g-body">
+      <div class="sys-item"><span class="lbl"><span>CPU</span><span class="val">0%</span></span><div class="bar"><div class="bar-fill"></div></div></div>
+      <div class="sys-item"><span class="lbl"><span>RAM</span><span class="val">0%</span></span><div class="bar"><div class="bar-fill"></div></div></div>
+      <div class="sys-item"><span class="lbl"><span>NET</span><span class="val">0 KB/s</span></span><div class="bar"><div class="bar-fill"></div></div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ЗАДАЧИ: квест-виджет, правый верх -->
+<aside class="side-widget r" id="wQuest">
+  <button class="sw-pill"><i>◆</i><span>ЗАДАЧИ</span><b id="taskCount">0 / 0</b></button>
+  <div class="sw-panel">
+    <div class="sw-head">DAILY QUESTS</div>
+    <div id="mainTasks"></div>
+    <div class="task-input-wrapper">
+      <input placeholder="Новая задача…">
+      <button>+</button>
+    </div>
+  </div>
+</aside>
+
+<!-- ЗАМЕТКИ: виджет, левый верх -->
+<aside class="side-widget l" id="wNotes">
+  <button class="sw-pill"><i>◆</i><span>ЗАМЕТКИ</span></button>
+  <div class="sw-panel">
+    <div class="sw-head">SCRATCHPAD</div>
+    <textarea id="notesInline" placeholder="Всё, что не должно забыться…"></textarea>
+  </div>
+</aside>
+
+<!-- ССЫЛКИ: выплывающий виджет, правый низ -->
+<aside class="side-widget r" id="wLinks">
+  <button class="sw-pill"><i>◆</i><span>ССЫЛКИ</span></button>
+  <div class="sw-panel">
+    <div class="sw-head">QUICK LAUNCH</div>
+    <div id="lkList"></div>
+    <div class="lk-add">
+      <input id="lkUrl" placeholder="https://…">
+      <input id="lkName" placeholder="Название (необязательно)">
+      <button id="lkAdd">ДОБАВИТЬ</button>
+    </div>
+  </div>
+</aside>
+
+<div id="foot">Panel · <code>v9.1</code> · локальный агент <code>127.0.0.1:8787</code></div>
+
+<!-- медиатека -->
+<div id="mediaPage" class="overlay">
+  <div class="page-box">
+    <div class="page-head"><span>МЕДИАТЕКА // CERBERUS</span><button class="page-close" id="medBack">✕</button></div>
+    <div class="med-body">
+      <div class="med-crumb" id="medCrumb"></div>
+      <div class="med-root" id="medRootLine"></div>
+      <div class="med-grid" id="medGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- плеер -->
+<div id="playerPage" class="overlay">
+  <div class="pl-box" id="plBox">
+    <video id="vid"></video>
+    <div class="pl-title" id="plTitle"><span class="ov" id="plTitleOv">СЕРИЯ 01</span><span id="plTitleName">—</span></div>
+    <div class="pl-center" id="plCenter">
+      <button id="plBack10" title="−10 с (←)">↺10</button>
+      <button class="pc-big" id="plPlay" title="Play/Pause (пробел)">▶</button>
+      <button id="plFwd10" title="+10 с (→)">10↻</button>
+    </div>
+    <div class="pl-barwrap">
+      <div class="pl-time"><span id="plTimeCur">0:00</span><span id="plTime">0:00 / 0:00</span></div>
+      <div id="plBar"><div id="plBarFill"></div><div id="plKnob"></div></div>
+    </div>
+    <div class="pl-ctrl" id="plCtrl">
+      <div class="pc-grp">
+        <button class="pc-btn" id="plPrev" title="Предыдущая серия (P)">◀ Пред.</button>
+        <button class="pc-btn" id="plNext" title="Следующая серия (N)">След. ⏭</button>
+        <button class="pc-btn skip" id="plSkip" title="Пропустить опенинг/ендинг (S)">Пропустить OP/ED</button>
+      </div>
+      <div class="pc-grp">
+        <select class="pc-sel" id="plAudio" title="Звуковая дорожка"><option>Дорожка: …</option></select>
+        <select class="pc-sel" id="plSub" title="Субтитры"><option>Субтитры: выкл</option></select>
+      </div>
+      <div class="pc-grp">
+        <input type="range" id="plVol" min="0" max="100" value="80" title="Громкость (↑/↓, M — мьют)">
+        <button class="pc-btn xl" id="plMute" title="Мьют (M)">🔊</button>
+        <button class="pc-btn xl" id="plFull" title="Полный экран (F, двойной клик)">⛶</button>
+        <button class="pc-btn xl" id="plClose" title="Закрыть (Esc)">✕</button>
+      </div>
+    </div>
+    <div class="pl-loader" id="plLoader">
+      <div class="ldr-line a"></div>
+      <div class="ldr-stage"><i></i><i></i><i></i>
+        <div class="ldr-c tl"></div><div class="ldr-c tr"></div><div class="ldr-c bl"></div><div class="ldr-c br"></div>
+      </div>
+      <div class="ldr-label">ЗАГРУЗКА</div>
+      <div class="ldr-status" id="plLoadStatus">подготовка источника…</div>
+      <div class="ldr-line b"></div>
+    </div>
+    <div class="pl-intro" id="plIntro">
+      <div class="num" id="introNum">01</div>
+      <div class="over">СЕРИЯ <b id="introNumTxt">01</b></div>
+      <div class="name" id="introTitle">—</div>
+      <div class="underline"></div>
+    </div>
+    <div class="pl-pause" id="plPause">
+      <div class="pause-frame">
+        <div class="pover">// ВОСПРОИЗВЕДЕНИЕ ПРИОСТАНОВЛЕНО</div>
+        <div class="ptitle">ПАУЗА</div>
+        <div class="pp-cols">
+          <div class="pp-nav">
+            <button data-act="resume">ПРОДОЛЖИТЬ</button>
+            <button data-act="prev">ПРЕДЫДУЩАЯ СЕРИЯ</button>
+            <button data-act="next">СЛЕДУЮЩАЯ СЕРИЯ</button>
+            <button data-act="close">ЗАКРЫТЬ ПЛЕЕР</button>
+          </div>
+          <div class="pp-eps">
+            <div class="p-ep-ttl">◆ ПЕРЕХОД К СЕРИИ ◆</div>
+            <div class="ep-scroll"><div class="ep-grid" id="epGrid"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- палитра команд -->
+<div id="palette">
+  <div class="pal-box">
+    <input class="pal-input" placeholder="Команда…">
+    <div class="pal-list"></div>
+  </div>
+</div>
+
+<script src="assets/js/site-loader.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/media.js"></script>
+<script src="assets/js/music.js"></script>
+</body>
+</html>

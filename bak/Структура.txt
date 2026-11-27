@@ -1,0 +1,66 @@
+проект/
+├─ index.html                     # главная (вики-стиль + 4 темы, переключатель)
+├─ genshin.html                     # новая: панель ГиИ по референсу Enka
+├─ .gitignore
+├─ agent.bat
+├─ favicon.png
+├─ fix-encoding.py
+├─ assets/
+│  ├─ data/
+│  │  ├─enka_cache/ #дамб аватарок 
+│  │  ├─genshin/
+│  │  │   ├─materials/
+│  │  │   │   ├─books.json  #книги для прокачки талантов(пока пусто)
+│  │  │   │   ├─boss.json # боссы и еженедельные боссы, для прокачки персов (пока пусто)
+│  │  │   │   ├─enemies.json #обычные враги в мире, ресурсы которых нужны для прокачки оружий и\или персов (пока пусто)
+│  │  │   │   ├─rise.json # материалы возвышения оружий (пока пусто)
+│  │  │   │   ├─rocks.json # камни для возвышений персонажей (пока пусто)
+│  │  │   │   ├─wakening.json # материалы пробуждения некоторых оружий (пока пусто)
+│  │  │   │   ├─xp.json # книги опыта (пока пусто)
+│  │  │   ├─weapons\
+│  │  │   │   ├─weapons_claymores.json   # двуручное (20 персонажей, 45 оружий) — свежее
+│  │  │   │   ├─weapons_catalysts.json   # катализатор (30 персонажей, 56 оружий)
+│  │  │   │   ├─weapons_swords.json      # одноручное (29 персонажей, 62 оружия)
+│  │  │   │   ├─weapons_polearms.json    # древковое (24 персонажа, 43 оружия)
+│  │  │   │   ├─weapons_bows.json        # луки (собран первым)
+│  │  │   │   ├─weapons_meta.json        # общая вики по базовой информации
+│  │  │   ├─artifact_sets.json
+│  │  │   ├─guide_builds.json
+│  │  ├─gi/
+│  │  │   ├─type  # 5 иконок оружий(может стоит перенести в "img")
+│  │  ├─enka_cache.json
+│  └─ img/ # 3 карточки "hero.png"
+│  └─ py/
+│  │  ├─__pycache__/
+│  │  │   ├─enka_proxy.cpython-314.pyc
+│  │  ├─ffmpeg-9.1-essentials_build/
+│  │  │   ├─...лень. Много файлов. Ты вроде знаешь что в папке
+│  │  ├─agent.py
+│  │  ├─config.json
+│  │  ├─config.local.json
+│  │  ├─enka_proxy.py
+│  │  ├─tablo_progress.json
+│  └─ js/
+│  │  ├─genshin/
+│  │  │  ├──gs_calc.js
+│  │  │  ├──gs_card.js
+│  │  │  ├──gs_core.js
+│  │  │  ├──gs_enka_core.js
+│  │  │  ├──gs_enka_ui.js
+│  │  │  ├──gs_guides.js
+│  │  │  ├──gs_journal.js
+│  │  │  ├──gs_mats.js
+│  │  │  ├──gs_radar.js
+│  │  │  ├──gs_roster.js
+│  │  │  ├──gs_roster_data.js
+│  │  ├─core.js
+│  │  ├─media.js
+│  │  ├─music.js
+│  │  ├─site-loader.js
+│  └─ css/
+│     └─ base.css
+│     └─ layout.css
+│     └─ overlays.css
+│     └─ themes.css
+│     └─ widgets.css
+
