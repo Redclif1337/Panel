@@ -1,13 +1,14 @@
 'use strict';
 /* ============================================================
-   TABLO — core.js · ЧИСТАЯ СБОРКА v33
-   Голова: устилиты, часы, телеметрия, задачи, заметки, палитра
+   TABLO — core.js · ЧИСТАЯ СБОРКА v34
+   Голова: утилиты, часы, телеметрия, задачи, заметки, палитра
    команд, HUD, менеджер ссылок.
    Середина: темы (8 шт.), фоны wano/zoro, raiden = АРТ
    (assets/bg/raiden.jpg) + живые всполохи и молнии,
    медиа-фоны (clock = чистые iframe-часы),
    диспетчер drawBG, горячие клавиши 1–8,
    GLITCH темы 7 (oshi · Арлекино) по всей странице.
+   Правка v34: AGENT учитывает путь Pages (/Panel/).
    Хвост: MUSIC v19 — свой трек на каждую тему (assets/music).
    ============================================================ */
 const $=s=>document.querySelector(s);
@@ -15,7 +16,12 @@ const LS=k=>'tablo5_'+k;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(LS(k)))??d}catch(e){return d}};
 const save=(k,v)=>localStorage.setItem(LS(k),JSON.stringify(v));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const AGENT=/^https?:$/.test(location.protocol)?location.origin:'http://127.0.0.1:8787';
+/* Адрес ассетов: на Pages сайт живёт в /Panel/, поэтому базу
+   берём из адреса страницы. Локально (http://127.0.0.1:8787)
+   pathname заканчивается именем файла — срезаем его, остаётся '/'. */
+const AGENT=/^https?:$/.test(location.protocol)
+  ?location.origin+location.pathname.replace(/[^/]*$/,'')
+  :'http://127.0.0.1:8787';
 const TABLO={pages:{},closers:[]};
 
 window.addEventListener('error',e=>{
@@ -71,7 +77,7 @@ tickClock();setInterval(tickClock,1000);
 /* ---------- телеметрия ---------- */
 async function pollSys(){
   try{
-    const r=await fetch(AGENT+'/api/system',{cache:'no-store'});
+    const r=await fetch(AGENT+'api/system',{cache:'no-store'});
     if(!r.ok)throw 0;const d=await r.json();
     $('#sysBadge').textContent='ЖИВОЕ';
     const bars=document.querySelectorAll('#tlmHud .sys-item');
@@ -620,7 +626,7 @@ var rnB=[],rnM=[],rnC=[],rnInit=false,rnBase=null;
 var rfB=[],rfK=[],rfCool=100+Math.round(Math.random()*150);
 var rnImg=new Image(),rnImgOK=false;
 rnImg.onload=function(){rnImgOK=true;};
-rnImg.src=AGENT+'/assets/bg/raiden.jpg';
+rnImg.src=AGENT+'assets/bg/raiden.jpg';
 function rnInitFn(cv){
   rnInit=true;rnB=[];rnM=[];rnC=[];
   rnBase=ctx.createLinearGradient(0,0,0,cv.height);
@@ -739,10 +745,10 @@ function drawRaidenFx(cv){
    Медиа-фоны: только рабочие (necro, zoro, clock, oshi)
    ============================================================ */
 var BGMEDIA={
-  necro:{type:'video',src:'/assets/bg/towers.mp4'},
-  zoro:{type:'video',src:'/assets/bg/zoro.mp4'},
-  clock:{type:'iframe',src:'/assets/bg/clock/Clock.html'},
-  oshi:{type:'video',src:'/assets/bg/oshi.mp4'}
+  necro:{type:'video',src:'assets/bg/towers.mp4'},
+  zoro:{type:'video',src:'assets/bg/zoro.mp4'},
+  clock:{type:'iframe',src:'assets/bg/clock/Clock.html'},
+  oshi:{type:'video',src:'assets/bg/oshi.mp4'}
 };
 var bgWrap=null,bgShade=null,bgEls={};
 function bgLayer(){
@@ -884,7 +890,7 @@ document.addEventListener('keydown',e=>{
       document.body.classList.add('gl-a');
       const r=Math.random();
       if(r>.55)document.body.classList.add('gl-b');
-      if(r>.80){ /* «стирание»: красная черта пересекает экран */
+      if(r>.9){ /* «стирание»: красная черта пересекает экран */
         document.body.classList.add('gl-e');
         sweep.style.transition='none';
         sweep.style.height='3px';
@@ -904,7 +910,7 @@ document.addEventListener('keydown',e=>{
         sweep.style.opacity='0';sweep.style.height='0';
       },160+Math.random()*340);
     }
-    setTimeout(burst,1200+Math.random()*3000);
+    setTimeout(burst,2200+Math.random()*5200);
   }
   burst();
 })();
@@ -942,7 +948,7 @@ document.addEventListener('keydown',e=>{
     if(!th)return;
     if(curTheme===th&&cur)return;
     curTheme=th;
-    const a=new Audio(AGENT+'/assets/music/'+th+'.mp3');
+    const a=new Audio(AGENT+'assets/music/'+th+'.mp3');
     a.loop=true;a.volume=0;
     a.play().then(()=>{
       const old=cur;cur=a;
