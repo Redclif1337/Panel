@@ -1,3 +1,4 @@
+
 # TABLO agent v6.5
 # Статика + метрики ПК + медиаплеер (SMTC) + громкость + медиатека (листинг NAS,
 # стриминг с Range, дорожки звука и субтитры через ffmpeg, ГЛАВЫ ФАЙЛА)
@@ -774,6 +775,7 @@ class Handler(SimpleHTTPRequestHandler):
                                    "net": round(max(0.0, net), 1),
                                    "vol_ok": VOL_OK, "vol_err": vol_err,
                                    "media_ok": MEDIA_OK, "backend": BACKEND,
+                                   "uptime": round(time.time() - psutil.boot_time()),
                                    "ffmpeg": bool(FFMPEG),
                                    "time": datetime.datetime.now().isoformat()})
             if path == "/api/media":
@@ -993,3 +995,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

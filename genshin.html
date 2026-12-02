@@ -3,18 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TABLO · Тейват</title>
+<title>Teyvat · Тейват</title>
 <link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=PT+Serif+Caption&family=Oxanium:wght@300;400;500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/overlays.css">
+<link rel="stylesheet" href="assets/css/layout.css">
+<link rel="stylesheet" href="assets/css/themes.css">
 <link rel="stylesheet" href="assets/css/widgets.css">
+<link rel="stylesheet" href="assets/css/overlays.css">
 <link rel="stylesheet" href="assets/css/genshin.css">
 </head>
 <body>
 <header class="top">
-  <div class="logo"><span class="logo-mark">▲</span>TABLO</div>
+  <div class="logo">Teyvat</div>
   <div class="flex1"></div>
 </header>
 
@@ -25,28 +27,29 @@
     <div class="uidcard"><span>UID</span><b id="uidTop">000 000 000</b></div>
     <div class="banner">
       <img class="bn-art" id="bnArt" alt="">
+      <img class="bn-av" id="bnAv" alt="">
       <div class="bn-info">
         <div><span class="bn-name" id="bnName">…</span> <span class="bn-reg">EU</span></div>
         <div class="bn-code" id="bnCode">…</div>
       </div>
       <div class="bn-btns">
-        <button class="ibtn" id="gearTop" title="Настройки"><img data-ic="gear" alt=""></button>
-        <button class="ibtn" id="btnCopyUid" title="Скопировать UID"><img data-ic="copy" alt=""></button>
+        <button class="ibtn" type="button" id="gearTop" title="Настройки"><img data-ic="gear" alt=""></button>
+        <button class="ibtn" type="button" id="btnCopyUid" title="Скопировать UID"><img data-ic="copy" alt=""></button>
       </div>
     </div>
     <div class="uid-row">
-      <input id="enkUid" type="text" placeholder="UID">
-      <button class="gbtn" id="enkRefresh" title="Обновить">⟳</button>
+      <input id="enkUid" type="text" inputmode="numeric" placeholder="UID">
+      <button class="gbtn" type="button" id="enkRefresh" title="Обновить">⟳</button>
     </div>
   </section>
 
   <div class="showrow">
     <span class="lbl">ПОКАЗ</span>
-    <button class="ibtn" id="refChips" title="Обновить витрину">⟳</button>
+    <button class="ibtn" type="button" id="refChips" title="Обновить витрину">⟳</button>
     <div class="chips" id="chipsShow"></div>
     <div class="tools">
-      <button class="ibtn" id="btnSearch"><img data-ic="search" alt="">Поиск</button>
-      <button class="ibtn" id="gearShow" title="Настройки"><img data-ic="gear" alt=""></button>
+      <button class="ibtn" type="button" id="btnSearch"><img data-ic="search" alt="">Поиск</button>
+      <button class="ibtn" type="button" id="gearShow" title="Настройки"><img data-ic="gear" alt=""></button>
     </div>
   </div>
 
@@ -76,8 +79,8 @@
   </section>
 
   <div class="cardbar">
-    <button class="b-share" id="btnShare"><img data-ic="share" alt="">SHARE</button>
-    <button class="b-edit" id="btnEdit">✎ РЕДАКТИРОВАТЬ</button>
+    <button class="b-share" type="button" id="btnShare"><img data-ic="share" alt="">SHARE</button>
+    <button class="b-edit" type="button" id="btnEdit">✎ РЕДАКТИРОВАТЬ</button>
   </div>
 
   <div class="editbar hidden" id="editBar">
@@ -87,18 +90,18 @@
         <span class="filepick">🖼 Заменить изображение
           <input type="file" id="imgInput" accept="image/*" class="hidden"></span></label>
     </div>
-    <label class="tgl on" id="chkAdaptive"><span class="dia">◆</span> Адаптивный цвет</label>
+    <label class="tgl on" id="chkAdaptive"><span class="dia"></span> Адаптивный цвет</label>
     <div class="eb-row">
-      <button class="b-ok" id="btnApply">✓ ПРИМЕНИТЬ</button>
-      <button class="b-x" id="btnCancel">✕</button>
+      <button class="b-ok" type="button" id="btnApply">✓ ПРИМЕНИТЬ</button>
+      <button class="b-x" type="button" id="btnCancel">✕</button>
     </div>
   </div>
 
   <div class="toggles" id="toggles"></div>
 
   <div class="extrow">
-    <button id="btnAkasha">🜲 Открыть в Акаде</button>
-    <button id="btnASPrime">▦ Открыть в калькуляторе ASPrime</button>
+    <button type="button" id="btnAkasha">🜲 Открыть в Акаде</button>
+    <button type="button" id="btnASPrime">▦ Открыть в калькуляторе ASPrime</button>
   </div>
 
   <div class="sectlabel">ПЛАНЫ ПРОКАЧКИ</div>
@@ -124,7 +127,7 @@
 </div>
 
 <div class="search-panel hidden" id="searchPanel">
-  <div class="s-in"><span>🔍</span><input id="searchInput" placeholder="Поиск"><button class="b-x" id="searchClose">✕</button></div>
+  <div class="s-in"><span>🔍</span><input id="searchInput" placeholder="Поиск"><button class="b-x" type="button" id="searchClose">✕</button></div>
   <div class="s-body" id="searchBody"></div>
 </div>
 <div class="gear-menu hidden" id="gearMenu">

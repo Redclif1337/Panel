@@ -150,3 +150,59 @@ main{max-width:1240px;margin:0 auto;padding:110px 56px 90px}
   .sect{margin:80px 0}
   .grid2{grid-template-columns:1fr}
 }
+
+/* ---------- адаптив: телефон ---------- */
+html,body{overflow-x:hidden!important}
+@media(max-width:700px){
+  .topbar{padding:0 8px}
+  .tb-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
+  .tb-nav::-webkit-scrollbar{display:none}
+  .tb-nav button{padding:14px 9px;font-size:.62rem;letter-spacing:.14em;white-space:nowrap}
+  main{padding:90px 14px 60px}
+  .hero{min-height:88vh}
+  .hero .time{font-size:clamp(2.4rem,12vw,4rem)}
+  .hero .tag{font-size:.6rem;letter-spacing:.32em;padding:0 12px;white-space:normal}
+  .hero .date{font-size:.68rem;letter-spacing:.3em;padding:0 8px;white-space:normal}
+  .hs-slide .inner{padding:24px 18px;gap:18px}
+  .hs-slide .num{font-size:2rem}
+  .hs-slide h3{font-size:.86rem;letter-spacing:.2em}
+  .sect-head{flex-wrap:wrap;gap:10px}
+  .sect-name{font-size:1.05rem;letter-spacing:.2em}
+  .tlm-hud,.side-widget .sw-panel{max-width:calc(100vw - 24px)}
+}
+/* ---------- слайдер: клип на контейнере, стрелки в боковых карманах ---------- */
+.hud-slider{overflow:hidden}
+.hs-slide{padding:4px 60px}          /* боковой карман под стрелки — карточка их не касается */
+.hs-btn.prev{left:6px}
+.hs-btn.next{right:6px}
+@media(max-width:1160px){
+  .hs-slide{padding:4px 56px}
+  .hs-btn.prev{left:4px}
+  .hs-btn.next{right:4px}
+}
+
+.hs-btn:hover{opacity:1}
+
+/* на узких экранах стрелкам негде встать снаружи — возвращаем внутрь,
+   а контент сдвигаем, чтобы не пересекались */
+@media(max-width:1160px){
+  .hs-btn.prev{left:8px}
+  .hs-btn.next{right:8px}
+  .hs-slide .inner{padding:34px 72px}
+}
+/* ---------- слайдер на телефоне: колонка вместо строки ---------- */
+@media(max-width:700px){
+  .hud-slider{margin:0 6px}
+  .hs-slide{padding:4px 40px}
+  .hs-slide .inner{
+    flex-direction:column;align-items:flex-start;gap:10px;
+    padding:24px 20px;position:relative}
+  .hs-slide .num{font-size:2.1rem;line-height:1}
+  .hs-slide h3{font-size:.78rem;letter-spacing:.22em;white-space:normal;line-height:1.5}
+  .hs-slide p{font-size:.78rem;line-height:1.65;max-width:none}
+  .hs-slide .arrow{margin-left:0;position:absolute;right:16px;bottom:16px;font-size:1.2rem}
+  .hs-btn{width:34px;height:34px;font-size:1rem;border-color:rgba(211,188,142,.35)}
+  .hs-btn.prev{left:2px}
+  .hs-btn.next{right:2px}
+  .hs-dots{margin-top:14px}
+}

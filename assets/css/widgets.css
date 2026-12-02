@@ -298,3 +298,38 @@ body[data-theme="forest"] .tlm-hud .sys-item .lbl>span:first-child::before{
 .cpc-wicon,.cpr-wicon,.gi-wicon{width:14px;height:14px;vertical-align:-2px;margin-right:4px;display:inline-block}
 
 
+/* телеметрия: genshin-hud */
+body[data-theme="genshin-hud"] .tlm-hud .bar-fill{
+  background:repeating-linear-gradient(90deg,rgba(211,188,142,.95) 0 4px,transparent 4px 7px)!important;
+}
+body[data-theme="genshin-hud"] .tlm-hud .sys-item .lbl>span:first-child{color:#d3bc8e}
+
+/* ---------- genshin-hud · v10: телеметрия — вернуть прозрачный HUD ---------- */
+/* v9 с !important перебил «снятие декора» из widgets.css — плашка вылезла */
+body[data-theme="genshin-hud"] .tlm-hud .glass{
+  background:none!important;border:none!important;box-shadow:none!important;
+  clip-path:none!important;border-radius:0}
+body[data-theme="genshin-hud"] .tlm-hud .glass::before,
+body[data-theme="genshin-hud"] .tlm-hud .glass::after{content:none!important}
+
+/* текст HUD — спокойный серый, значения светлее, бейдж «ЖИВОЕ» остаётся зелёным */
+body[data-theme="genshin-hud"] .tlm-hud .g-head span:first-child{color:#aeb6bf}
+body[data-theme="genshin-hud"] .tlm-hud .g-badge{color:#9dbb7a}
+body[data-theme="genshin-hud"] .tlm-hud .sys-item .lbl>span:first-child{color:#cfd5db}
+body[data-theme="genshin-hud"] .tlm-hud .sys-item .lbl .val{color:#eef1f4}
+body[data-theme="genshin-hud"] .tlm-hud .sys-item .lbl::after{border-bottom-color:rgba(200,210,220,.28)}
+/* ---------- NAS-телеметрия: позиция + тема genshin-hud ---------- */
+#nasTel{position:fixed;right:22px;bottom:96px;width:280px;z-index:50}
+body[data-theme="genshin-hud"] #nasTel{
+  background:linear-gradient(180deg,rgba(38,45,60,.93),rgba(26,32,44,.96));
+  border:1px solid var(--line2);border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5)}
+body[data-theme="genshin-hud"] #nasTel .nas-title{color:var(--gold-2)}
+body[data-theme="genshin-hud"] #nasTel .nas-bar>i{
+  background:linear-gradient(90deg,#5d7ba6,#d5e5f6)}
+body[data-theme="genshin-hud"] #nasTel .nas-dot[data-st="ok"]{background:#9cc7b0}
+/* ---------- NAS-виджет: ширины значений под длинные строки ---------- */
+#nasTel .nas-row{gap:6px}
+#nasTel .nas-k{width:60px}
+#nasTel .nas-v{width:112px;font-size:12.5px;white-space:nowrap}
+#nasTel .nas-netv{width:148px;white-space:nowrap}

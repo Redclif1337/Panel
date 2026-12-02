@@ -1,10 +1,27 @@
 /* ============================================================
-   TABLO — themes.css (часть 1: GILDED)
-   Тема 1 — GILDED (Horizon Zero Dawn / Crysis)
-   Холодная сталь, срезанные углы, золотые акценты
-   Фон: assets/img/hero.jpg; если файла нет — заливка-фолбэк
+   TABLO — themes.css · ЧИСТАЯ СБОРКА v16.3
+   Темы (клавиши 1–8): gilded · forest · necro · raiden ·
+   zoro · clock · oshi · wano
+   necro/zoro/oshi — видео-фоны, clock — iframe-часы,
+   остальные — canvas (рисует core.js)
+   v16.3: темы 5 и 6 сделаны ярче (ослаблены bg-shade и вуаль)
    ============================================================ */
 
+/* ---------- общие слои медиа-фона ---------- */
+.bg-media{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;
+  display:none;pointer-events:none;background:#000;z-index:-2}
+.bg-media.bg-img{background-size:cover;background-position:center}
+.bg-iframe{border:0}
+.bg-shade{position:fixed;inset:0;pointer-events:none;opacity:0;
+  transition:opacity .6s;background:#04070c;z-index:-1}
+body[data-theme="necro"] .bg-shade{opacity:.35}
+body[data-theme="zoro"] .bg-shade{opacity:.15}
+body[data-theme="clock"] .bg-shade{opacity:.25}
+body[data-theme="oshi"] .bg-shade{opacity:.40}
+
+/* ============================================================
+   ТЕМА 1 — GILDED (Horizon Zero Dawn / Crysis)
+   ============================================================ */
 body[data-theme="gilded"]{
   --bg:#0b0d10;--bg2:#12151a;--panel:#15181e;--panel2:#1b1f26;
   --line:rgba(168,176,188,.22);--line2:rgba(216,192,140,.6);
@@ -18,7 +35,6 @@ body[data-theme="gilded"]::before{
   background:#101622 url('../img/hero.jpg') center/cover no-repeat;
   opacity:.35;filter:saturate(.55) brightness(.7);
 }
-
 body[data-theme="gilded"]::after{
   content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
@@ -29,13 +45,11 @@ body[data-theme="gilded"]::after{
 body[data-theme="gilded"] .hero-bg{
   background:#101622 url('../img/hero.jpg') center 30%/cover no-repeat;
 }
-
 body[data-theme="gilded"] .topbar::after{
   content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;opacity:.45;
   background:repeating-linear-gradient(90deg,rgba(216,192,140,.55) 0 1px,transparent 1px 28px);
 }
 body[data-theme="gilded"] .sect-name{font-family:'Prata',serif}
-/* время: левая Γ сверху и перевёрнутая Γ в правом нижнем углу */
 body[data-theme="gilded"] .hero .time{
   font-family:'Oxanium',sans-serif;font-weight:300;
   letter-spacing:.22em;text-indent:.22em;position:relative;padding:0 .3em;
@@ -53,7 +67,6 @@ body[data-theme="gilded"] .hero .time::after{
   right:-34px;bottom:-12px;border-right-width:1px;border-bottom-width:1px;
   filter:drop-shadow(0 0 6px rgba(216,192,140,.4));
 }
-/* панели: срезанные углы, сканирующая полоса */
 body[data-theme="gilded"] .glass{
   clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
   border-color:rgba(216,192,140,.3);
@@ -82,8 +95,6 @@ body[data-theme="gilded"] .side-dots button.act{background:#ead9ac;box-shadow:0 
 
 /* ============================================================
    ТЕМА 2 — FOREST (Vampyr: готический Лондон)
-   Пепельно-чёрный, приглушённый багрец, антиква, зерно плёнки
-   Фон: assets/img/hero-forest.jpg; если файла нет — заливка-фолбэк
    ============================================================ */
 body[data-theme="forest"]{
   --bg:#0d0c0f;--bg2:#141018;--panel:#1a141d;--panel2:#221b26;
@@ -107,14 +118,10 @@ body[data-theme="forest"] .hero-bg{
   background:#120e16 url('../img/hero-forest.jpg') center 30%/cover no-repeat;
   filter:brightness(.62) saturate(.55);
 }
-
 body[data-theme="forest"] .topbar{
   background:linear-gradient(180deg,rgba(12,10,14,.92),rgba(12,10,14,.7));
   border-bottom:1px solid rgba(214,190,150,.22);
 }
-
-
-
 body[data-theme="forest"] .hero .time{
   font-family:'Cormorant Garamond',serif;font-weight:500;color:#efe8d6;
   text-shadow:0 0 30px rgba(156,61,56,.35),0 2px 14px rgba(0,0,0,.9);
@@ -130,7 +137,6 @@ body[data-theme="forest"] .glass{
 }
 body[data-theme="forest"] .glass::before,
 body[data-theme="forest"] .glass::after{content:none}
-
 body[data-theme="forest"] .g-badge{font-size:.75rem}
 body[data-theme="forest"] .task-item{
   border-left-color:rgba(156,61,56,.55);
@@ -202,8 +208,6 @@ body[data-theme="forest"] #siteLoader{background:#0d0c0f}
 body[data-theme="forest"] .ldr-stage i{background:#e0d3ae;box-shadow:0 0 12px rgba(224,211,174,.7)}
 body[data-theme="forest"] .ldr-c{border-color:#c9bd9a}
 body[data-theme="forest"] .ldr-label{color:#c9bd9a}
-
-/* FOREST: мелкий текст — PT Serif Caption 600, читабельность */
 body[data-theme="forest"] .tb-nav button{
   font-family:'PT Serif Caption',serif;font-weight:600;
   font-size:.88rem;padding:16px 20px;letter-spacing:.18em;
@@ -239,11 +243,10 @@ body[data-theme="forest"] .hero .time,
 body[data-theme="forest"] .pl-intro .num,
 body[data-theme="forest"] .ptitle{font-weight:600}
 
-
 /* ============================================================
-   ТЕМА 3 — NECRO (Detroit Become Human / Deus Ex)
-   Инженерный моно-шрифт, чертёжная сетка, циановые акценты
-   Фон: assets/img/hero-necro.jpg; если файла нет — заливка-фолбэк
+   ТЕМА 3 — NECRO (Detroit / Deus Ex)
+   Фон: видео towers.mp4. hero-декорации статичных тем
+   полностью погашены.
    ============================================================ */
 body[data-theme="necro"]{
   --bg:#050607;--bg2:#0b0d10;--panel:#0d1013;--panel2:#14181c;
@@ -253,11 +256,12 @@ body[data-theme="necro"]{
   font-family:'Share Tech Mono','PT Serif Caption',monospace;
   color:var(--txt);
 }
-body[data-theme="necro"]::before{
-  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:#060a10 url('../img/hero-necro.jpg') center/cover no-repeat;
-  opacity:.85;filter:brightness(.42) saturate(.55);
-}
+body[data-theme="necro"]::before{content:none}
+body[data-theme="necro"] .hero-bg{background:none;display:none}
+body[data-theme="necro"] .hero{background:none}
+body[data-theme="necro"] .hero::before,
+body[data-theme="necro"] .hero::after{content:none}
+body[data-theme="necro"] .hero-glow{display:none}
 body[data-theme="necro"]::after{
   content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
@@ -265,9 +269,6 @@ body[data-theme="necro"]::after{
     linear-gradient(180deg,rgba(3,4,5,.55),rgba(3,4,5,.25) 40%,rgba(3,4,5,.85));
 }
 body[data-theme="necro"] ::selection{background:rgba(159,214,255,.3);color:#050607}
-body[data-theme="necro"] .hero-bg{
-  background:#060a10 url('../img/hero-necro.jpg') center 30%/cover no-repeat;
-}
 body[data-theme="necro"] .topbar{
   background:linear-gradient(180deg,rgba(4,5,6,.88),rgba(4,5,6,.35));
   border-bottom:1px solid rgba(159,214,255,.18);
@@ -298,7 +299,6 @@ body[data-theme="necro"] .sect-head::after{
 }
 body[data-theme="necro"] .sect-head .sect-line{display:none}
 body[data-theme="necro"] .sect-vert{color:rgba(159,214,255,.12)}
-/* панели-чертежи: сетка */
 body[data-theme="necro"] .glass{
   background:
     linear-gradient(rgba(60,120,180,.05) 1px,transparent 1px),
@@ -324,69 +324,285 @@ body[data-theme="necro"] .gbtn:hover{background:rgba(159,214,255,.14);border-col
 body[data-theme="necro"] .q-btn{border-color:rgba(159,214,255,.4);color:#cfeaff}
 body[data-theme="necro"] .q-btn:hover{border-color:#cfeaff}
 body[data-theme="necro"] .q-link{border:1px solid rgba(159,214,255,.18);color:#9aa1a9;background:transparent}
-body[data-theme="necro"] .q-link:hover{border-color:#cfeaff;color:#cfeaff;background:transparent}
-body[data-theme="necro"] .task-item{border-left:1px solid rgba(159,214,255,.25);background:rgba(159,214,255,.03)}
-body[data-theme="necro"] .task-item:hover{border-left-color:#eaf6ff}
-body[data-theme="necro"] .task-input-wrapper input,
-body[data-theme="necro"] textarea{
-  background:rgba(6,8,10,.6);border:1px solid rgba(159,214,255,.18);color:var(--txt);
+body[data-theme="necro"] .q-link:hover{border-color:#cfeaff;color:#cfeaff}
+
+/* ============================================================
+   ТЕМА 4 — RAIDEN (живая фиолетовая гроза, canvas)
+   ============================================================ */
+body[data-theme="raiden"]{
+  --bg:#0b0714;--bg2:#140a24;--panel:#170d29;--panel2:#1f1238;
+  --line:rgba(216,180,254,.25);--line2:rgba(216,180,254,.65);
+  --txt:#eae2f6;--txt2:#9d92b8;--accent:#c084fc;--accent2:#f3e8ff;
+  --danger:#e06585;--ok:#a78bfa;
+  font-family:'Oxanium','PT Serif Caption',serif;
+  color:var(--txt);
 }
-body[data-theme="necro"] .task-input-wrapper button{
-  background:transparent;border:1px solid rgba(159,214,255,.4);color:#eaf6ff;
+body[data-theme="raiden"]::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(168,85,247,.10),transparent 55%),
+    linear-gradient(180deg,rgba(7,4,14,.35),rgba(7,4,14,.75));
 }
-body[data-theme="necro"] .hs-slide .inner{
-  background:linear-gradient(170deg,rgba(12,16,22,.92),rgba(6,8,11,.96));
-  border:1px solid rgba(159,214,255,.3);
+body[data-theme="raiden"] ::selection{background:rgba(168,85,247,.35);color:#0b0714}
+body[data-theme="raiden"] .hero .time{
+  color:#f5efff;text-shadow:0 0 40px rgba(192,132,252,.55),0 2px 12px rgba(0,0,0,.9);
 }
-body[data-theme="necro"] .hs-slide .num{color:#9fd6ff}
-body[data-theme="necro"] .hs-dots button.act,
-body[data-theme="necro"] .side-dots button.act{background:#9fd6ff;box-shadow:0 0 8px rgba(120,190,255,.6)}
-body[data-theme="necro"] .overlay{background:rgba(3,4,5,.93)}
-body[data-theme="necro"] .page-box{
-  background:rgba(9,11,14,.96);border:1px solid rgba(159,214,255,.2);
-  box-shadow:0 40px 90px rgba(0,0,0,.7);clip-path:none;
+body[data-theme="raiden"] .hero .tag{color:#d8b4fe;letter-spacing:.6em}
+body[data-theme="raiden"] .topbar{
+  background:linear-gradient(180deg,rgba(11,7,20,.9),rgba(11,7,20,.4));
+  border-bottom:1px solid rgba(216,180,254,.22);
 }
-body[data-theme="necro"] .page-head{border-bottom:1px solid rgba(159,214,255,.2);color:#9fd6ff}
-body[data-theme="necro"] .cp-rtile{border:1px solid rgba(159,214,255,.14);background:rgba(10,13,16,.6);clip-path:none}
-body[data-theme="necro"] .cp-rtile.act{border-color:#eaf6ff;box-shadow:none}
-body[data-theme="necro"] .cpc-name{color:#eaf6ff;font-family:inherit;letter-spacing:.2em}
-body[data-theme="necro"] .cpc-hex{background:rgba(20,24,28,.9);border:1px solid rgba(159,214,255,.3)}
-body[data-theme="necro"] .mrow .c,
-body[data-theme="necro"] .pl-item .cnt{color:#eaf6ff}
-body[data-theme="necro"] .pl-card{border:1px solid rgba(159,214,255,.14);background:rgba(10,13,16,.6)}
-body[data-theme="necro"] .enk-name,
-body[data-theme="necro"] .pl-card .nm{color:#eaf6ff}
-body[data-theme="necro"] .med-tile{background:rgba(10,13,16,.6);border:1px solid rgba(159,214,255,.14);clip-path:none}
-body[data-theme="necro"] .med-tile:hover{border-color:#eaf6ff;box-shadow:0 0 24px rgba(159,214,255,.15)}
-body[data-theme="necro"] .med-tile .prog i{background:linear-gradient(90deg,#2a5a7a,#9fd6ff)}
-body[data-theme="necro"] .pl-box{background:#030405}
-body[data-theme="necro"] .pl-title .ov{color:#9fd6ff}
-body[data-theme="necro"] .pl-center button,
-body[data-theme="necro"] .pc-btn{background:rgba(8,10,13,.85);border:1px solid rgba(159,214,255,.25);color:#cfeaff}
-body[data-theme="necro"] .pl-center .pc-big{border-color:rgba(159,214,255,.55)}
-body[data-theme="necro"] .pl-center button:hover,
-body[data-theme="necro"] .pc-btn:hover{border-color:#eaf6ff;box-shadow:none;background:rgba(159,214,255,.1)}
-body[data-theme="necro"] #plBar{background:rgba(159,214,255,.12)}
-body[data-theme="necro"] #plBarFill{background:linear-gradient(90deg,#2a5a7a,#9fd6ff);box-shadow:none}
-body[data-theme="necro"] #plKnob{background:#eaf6ff;box-shadow:0 0 10px rgba(159,214,255,.6)}
-body[data-theme="necro"] .pl-intro .num{
-  font-family:'Share Tech Mono',monospace;font-weight:400;letter-spacing:.15em;
-  color:#eaf6ff;text-shadow:0 2px 30px rgba(0,0,0,.9);
+body[data-theme="raiden"] .sect-name{font-family:'Prata',serif}
+body[data-theme="raiden"] .sect-num{color:#c084fc}
+body[data-theme="raiden"] .sect-head::after{background:#a855f7}
+body[data-theme="raiden"] .glass{
+  background:linear-gradient(170deg,rgba(31,18,56,.88),rgba(11,7,20,.94));
+  border:1px solid rgba(216,180,254,.28);
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
 }
-body[data-theme="necro"] .pl-intro .underline{background:linear-gradient(90deg,transparent,#9fd6ff,transparent)}
-body[data-theme="necro"] .ptitle{color:#eaf6ff;font-family:inherit;font-weight:400;letter-spacing:.5em}
-body[data-theme="necro"] .pbtns button{border-color:rgba(159,214,255,.3);color:#d5d9de}
-body[data-theme="necro"] .pbtns button:hover{border-color:#eaf6ff;color:#fff;background:transparent}
-body[data-theme="necro"] .ep-grid button.cur{border-color:#eaf6ff;color:#fff;box-shadow:none}
-body[data-theme="necro"] #palette{background:rgba(3,4,5,.85)}
-body[data-theme="necro"] .pal-box{
-  background:rgba(9,11,14,.97);border:1px solid rgba(159,214,255,.4);
-  box-shadow:0 30px 80px rgba(0,0,0,.7);
+body[data-theme="raiden"] .glass::before,
+body[data-theme="raiden"] .glass::after{content:none}
+body[data-theme="raiden"] .g-head span:first-child{color:#d8b4fe}
+body[data-theme="raiden"] .btn-accent,
+body[data-theme="raiden"] .gbtn{
+  background:transparent;border:1px solid rgba(216,180,254,.55);color:#f3e8ff;
 }
-body[data-theme="necro"] .pal-item.sel{background:rgba(159,214,255,.1);color:#fff}
-body[data-theme="necro"] ::-webkit-scrollbar-thumb{background:#1e2833}
-body[data-theme="necro"] ::-webkit-scrollbar-track{background:#050607}
-body[data-theme="necro"] #siteLoader{background:#050607}
-body[data-theme="necro"] .ldr-stage i{background:#9fd6ff;box-shadow:0 0 10px rgba(120,190,255,.7)}
-body[data-theme="necro"] .ldr-c{border-color:#9fd6ff}
-body[data-theme="necro"] .ldr-label{color:#9fd6ff;letter-spacing:.7em}
+body[data-theme="raiden"] .btn-accent:hover,
+body[data-theme="raiden"] .gbtn:hover{background:rgba(168,85,247,.2);border-color:#f3e8ff;box-shadow:0 0 24px rgba(168,85,247,.45)}
+body[data-theme="raiden"] .q-btn{border-color:rgba(216,180,254,.4);color:#eae2f6}
+body[data-theme="raiden"] .q-btn:hover{border-color:#f3e8ff}
+body[data-theme="raiden"] .hs-slide .inner{
+  background:linear-gradient(160deg,rgba(31,18,56,.92),rgba(11,7,20,.96));
+  border:1px solid rgba(216,180,254,.3);
+}
+body[data-theme="raiden"] .hs-slide .num{color:#d8b4fe;font-family:'Prata',serif}
+body[data-theme="raiden"] .hs-dots button.act,
+body[data-theme="raiden"] .side-dots button.act{background:#d8b4fe;box-shadow:0 0 8px rgba(192,132,252,.6)}
+body[data-theme="raiden"] .task-item{border-left-color:rgba(168,85,247,.55)}
+body[data-theme="raiden"] #plBarFill{background:linear-gradient(90deg,#7c3aed,#f3e8ff)}
+body[data-theme="raiden"] #plKnob{background:#f3e8ff;box-shadow:0 0 12px rgba(216,180,254,.8)}
+body[data-theme="raiden"] .pal-item.sel{background:rgba(168,85,247,.2);color:#fff}
+body[data-theme="raiden"] ::-webkit-scrollbar-thumb{background:#2b1b4a}
+body[data-theme="raiden"] ::-webkit-scrollbar-track{background:#0b0714}
+
+/* ============================================================
+   ТЕМА 5 — ZORO (видео zoro.mp4 + canvas-разрез)
+   v16.3: затемнение ослаблено — видео видно ярко
+   ============================================================ */
+body[data-theme="zoro"]{
+  --bg:#040805;--bg2:#0a120c;--panel:#0c1510;--panel2:#12201a;
+  --line:rgba(110,231,183,.22);--line2:rgba(110,231,183,.6);
+  --txt:#e2efe8;--txt2:#8aa396;--accent:#34d399;--accent2:#d1fae5;
+  --danger:#c0574f;--ok:#34d399;
+  font-family:'Oxanium','PT Serif Caption',serif;
+  color:var(--txt);
+}
+body[data-theme="zoro"]::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(2,6,4,.12),rgba(2,6,4,.38));
+}
+body[data-theme="zoro"] ::selection{background:rgba(52,211,153,.3);color:#040805}
+body[data-theme="zoro"] .hero{background:none}
+body[data-theme="zoro"] .hero::before,
+body[data-theme="zoro"] .hero::after{content:none}
+body[data-theme="zoro"] .hero-glow{display:none}
+body[data-theme="zoro"] .hero .time{
+  color:#f0fff8;text-shadow:0 0 44px rgba(52,211,153,.5),0 2px 12px rgba(0,0,0,.9);
+}
+body[data-theme="zoro"] .hero .tag{color:#6ee7b7;letter-spacing:.6em;text-shadow:0 0 18px rgba(52,211,153,.5)}
+body[data-theme="zoro"] .topbar{
+  background:linear-gradient(180deg,rgba(4,8,5,.85),rgba(4,8,5,.3));
+  border-bottom:1px solid rgba(110,231,183,.2);
+}
+body[data-theme="zoro"] .sect-num{color:#34d399}
+body[data-theme="zoro"] .sect-head::after{background:#10b981}
+body[data-theme="zoro"] .sect-name{font-family:'Prata',serif}
+body[data-theme="zoro"] .glass{
+  background:linear-gradient(170deg,rgba(12,21,16,.88),rgba(4,8,5,.95));
+  border:1px solid rgba(110,231,183,.25);
+  box-shadow:0 0 0 1px rgba(52,211,153,.06),0 0 40px rgba(16,185,129,.12),0 24px 60px rgba(0,0,0,.55);
+}
+body[data-theme="zoro"] .glass::before,
+body[data-theme="zoro"] .glass::after{content:none}
+body[data-theme="zoro"] .g-head span:first-child{color:#6ee7b7}
+body[data-theme="zoro"] .btn-accent,
+body[data-theme="zoro"] .gbtn{
+  background:transparent;border:1px solid rgba(110,231,183,.55);color:#d1fae5;
+}
+body[data-theme="zoro"] .btn-accent:hover,
+body[data-theme="zoro"] .gbtn:hover{background:rgba(52,211,153,.16);border-color:#d1fae5;box-shadow:0 0 24px rgba(52,211,153,.4)}
+body[data-theme="zoro"] .q-btn{border-color:rgba(110,231,183,.4);color:#d1fae5}
+body[data-theme="zoro"] .q-btn:hover{border-color:#d1fae5}
+body[data-theme="zoro"] .hs-slide .inner{
+  background:linear-gradient(160deg,rgba(12,21,16,.92),rgba(4,8,5,.96));
+  border:1px solid rgba(110,231,183,.28);
+}
+body[data-theme="zoro"] .hs-slide .num{color:#6ee7b7;font-family:'Prata',serif}
+body[data-theme="zoro"] .hs-dots button.act,
+body[data-theme="zoro"] .side-dots button.act{background:#6ee7b7;box-shadow:0 0 8px rgba(52,211,153,.55)}
+body[data-theme="zoro"] .task-item{border-left-color:rgba(52,211,153,.5)}
+body[data-theme="zoro"] #plBarFill{background:linear-gradient(90deg,#047857,#d1fae5)}
+body[data-theme="zoro"] #plKnob{background:#d1fae5;box-shadow:0 0 12px rgba(110,231,183,.8)}
+body[data-theme="zoro"] .pal-item.sel{background:rgba(52,211,153,.18);color:#fff}
+body[data-theme="zoro"] ::-webkit-scrollbar-thumb{background:#12201a}
+body[data-theme="zoro"] ::-webkit-scrollbar-track{background:#040805}
+
+/* ============================================================
+   ТЕМА 6 — CLOCK (iframe-часы)
+   v16.3: затемнение ослаблено — часы видно ярко
+   ============================================================ */
+body[data-theme="clock"]{
+  --bg:#05060a;--bg2:#0b0d14;--panel:#0e1119;--panel2:#151926;
+  --line:rgba(200,208,224,.22);--line2:rgba(200,208,224,.6);
+  --txt:#e6e9f0;--txt2:#8d93a3;--accent:#aebacd;--accent2:#f0f3fa;
+  --danger:#c96a5a;--ok:#9dbb7a;
+  font-family:'Oxanium','PT Serif Caption',serif;
+  color:var(--txt);
+}
+body[data-theme="clock"]::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,6,10,.18),rgba(5,6,10,.5));
+}
+body[data-theme="clock"] .hero{background:none}
+body[data-theme="clock"] .hero::before,
+body[data-theme="clock"] .hero::after{content:none}
+body[data-theme="clock"] .hero-glow{display:none}
+body[data-theme="clock"] .hero .time{
+  color:#f5f7fb;text-shadow:0 0 40px rgba(174,186,205,.45),0 2px 12px rgba(0,0,0,.9);
+}
+body[data-theme="clock"] .topbar{
+  background:linear-gradient(180deg,rgba(5,6,10,.85),rgba(5,6,10,.3));
+  border-bottom:1px solid rgba(200,208,224,.2);
+}
+body[data-theme="clock"] .glass{
+  background:linear-gradient(170deg,rgba(14,17,25,.9),rgba(5,6,10,.95));
+  border:1px solid rgba(200,208,224,.22);
+}
+body[data-theme="clock"] .glass::before,
+body[data-theme="clock"] .glass::after{content:none}
+body[data-theme="clock"] .g-head span:first-child{color:#c5ccdb}
+body[data-theme="clock"] .btn-accent,
+body[data-theme="clock"] .gbtn{background:transparent;border:1px solid rgba(200,208,224,.5);color:#f0f3fa}
+body[data-theme="clock"] .q-btn{border-color:rgba(200,208,224,.35);color:#e6e9f0}
+body[data-theme="clock"] .hs-slide .num{color:#c5ccdb;font-family:'Prata',serif}
+body[data-theme="clock"] .hs-slide .inner{
+  background:linear-gradient(160deg,rgba(14,17,25,.92),rgba(5,6,10,.96));
+  border:1px solid rgba(200,208,224,.25);
+}
+body[data-theme="clock"] .hs-dots button.act,
+body[data-theme="clock"] .side-dots button.act{background:#f0f3fa;box-shadow:0 0 8px rgba(200,208,224,.5)}
+
+/* ============================================================
+   ТЕМА 7 — OSHI (видео-опенинг)
+   ============================================================ */
+body[data-theme="oshi"]{
+  --bg:#08060b;--bg2:#100c16;--panel:#130f1b;--panel2:#1b1526;
+  --line:rgba(240,171,252,.22);--line2:rgba(240,171,252,.55);
+  --txt:#f2eaf6;--txt2:#a294ad;--accent:#f0abfc;--accent2:#fdf4ff;
+  --danger:#e06585;--ok:#c084fc;
+  font-family:'Oxanium','PT Serif Caption',serif;
+  color:var(--txt);
+}
+body[data-theme="oshi"]::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(240,171,252,.08),transparent 55%),
+    linear-gradient(180deg,rgba(8,6,11,.35),rgba(8,6,11,.75));
+}
+body[data-theme="oshi"] ::selection{background:rgba(240,171,252,.3);color:#08060b}
+body[data-theme="oshi"] .hero{background:none}
+body[data-theme="oshi"] .hero::before,
+body[data-theme="oshi"] .hero::after{content:none}
+body[data-theme="oshi"] .hero-glow{display:none}
+body[data-theme="oshi"] .hero .time{
+  color:#fff;text-shadow:0 0 40px rgba(240,171,252,.55),0 2px 12px rgba(0,0,0,.9);
+}
+body[data-theme="oshi"] .hero .tag{color:#f5d0fe;letter-spacing:.6em}
+body[data-theme="oshi"] .topbar{
+  background:linear-gradient(180deg,rgba(8,6,11,.9),rgba(8,6,11,.4));
+  border-bottom:1px solid rgba(240,171,252,.2);
+}
+body[data-theme="oshi"] .glass{
+  background:linear-gradient(170deg,rgba(27,21,38,.88),rgba(8,6,11,.94));
+  border:1px solid rgba(240,171,252,.25);
+}
+body[data-theme="oshi"] .glass::before,
+body[data-theme="oshi"] .glass::after{content:none}
+body[data-theme="oshi"] .g-head span:first-child{color:#f5d0fe}
+body[data-theme="oshi"] .btn-accent,
+body[data-theme="oshi"] .gbtn{
+  background:transparent;border:1px solid rgba(240,171,252,.5);color:#fdf4ff;
+}
+body[data-theme="oshi"] .btn-accent:hover,
+body[data-theme="oshi"] .gbtn:hover{background:rgba(240,171,252,.15);border-color:#fdf4ff}
+body[data-theme="oshi"] .q-btn{border-color:rgba(240,171,252,.4);color:#fdf4ff}
+body[data-theme="oshi"] .hs-slide .num{color:#f5d0fe;font-family:'Prata',serif}
+body[data-theme="oshi"] .hs-slide .inner{
+  background:linear-gradient(160deg,rgba(27,21,38,.92),rgba(8,6,11,.96));
+  border:1px solid rgba(240,171,252,.28);
+}
+body[data-theme="oshi"] .hs-dots button.act,
+body[data-theme="oshi"] .side-dots button.act{background:#f5d0fe;box-shadow:0 0 8px rgba(240,171,252,.55)}
+body[data-theme="oshi"] .task-item{border-left-color:rgba(240,171,252,.5)}
+body[data-theme="oshi"] ::-webkit-scrollbar-thumb{background:#1b1526}
+body[data-theme="oshi"] ::-webkit-scrollbar-track{background:#08060b}
+
+/* ============================================================
+   ТЕМА 8 — WANO (сакура и угли, canvas)
+   ============================================================ */
+body[data-theme="wano"]{
+  --bg:#0f0806;--bg2:#180d09;--panel:#1c0f0a;--panel2:#26150e;
+  --line:rgba(240,195,140,.24);--line2:rgba(240,195,140,.6);
+  --txt:#f4e9dc;--txt2:#b39c86;--accent:#e8a87c;--accent2:#ffe4c4;
+  --danger:#d95f5f;--ok:#d9a05b;
+  font-family:'Cormorant Garamond','PT Serif Caption',serif;
+  color:var(--txt);
+}
+body[data-theme="wano"]::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(240,150,110,.08),transparent 55%),
+    linear-gradient(180deg,rgba(15,8,6,.4),rgba(15,8,6,.82));
+}
+body[data-theme="wano"] ::selection{background:rgba(217,90,60,.35);color:#0f0806}
+body[data-theme="wano"] .hero .time{
+  font-family:'Cormorant Garamond',serif;font-weight:500;color:#fff3e0;
+  text-shadow:0 0 34px rgba(240,150,110,.45),0 2px 14px rgba(0,0,0,.9);
+}
+body[data-theme="wano"] .hero .tag{color:#ffb98a;letter-spacing:.5em}
+body[data-theme="wano"] .topbar{
+  background:linear-gradient(180deg,rgba(15,8,6,.92),rgba(15,8,6,.45));
+  border-bottom:1px solid rgba(240,195,140,.22);
+}
+body[data-theme="wano"] .sect-name{font-family:'Cormorant Garamond',serif;font-size:1.7rem;letter-spacing:.3em}
+body[data-theme="wano"] .sect-num{color:#e8a87c;font-family:inherit}
+body[data-theme="wano"] .sect-head::after{background:#d95f3b}
+body[data-theme="wano"] .glass{
+  background:linear-gradient(170deg,rgba(38,21,14,.9),rgba(15,8,6,.94));
+  border:1px solid rgba(240,195,140,.28);
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+}
+body[data-theme="wano"] .glass::before,
+body[data-theme="wano"] .glass::after{content:none}
+body[data-theme="wano"] .g-head span:first-child{color:#f0c79a}
+body[data-theme="wano"] .btn-accent,
+body[data-theme="wano"] .gbtn{
+  background:transparent;border:1px solid rgba(240,195,140,.55);color:#ffe4c4;
+}
+body[data-theme="wano"] .btn-accent:hover,
+body[data-theme="wano"] .gbtn:hover{background:rgba(217,95,59,.2);border-color:#ffe4c4;box-shadow:0 0 24px rgba(217,95,59,.4)}
+body[data-theme="wano"] .q-btn{border-color:rgba(240,195,140,.4);color:#f4e9dc}
+body[data-theme="wano"] .q-btn:hover{border-color:#ffe4c4}
+body[data-theme="wano"] .hs-slide .inner{
+  background:linear-gradient(170deg,rgba(38,21,14,.92),rgba(15,8,6,.96));
+  border:1px solid rgba(240,195,140,.25);
+}
+body[data-theme="wano"] .hs-slide .num{color:#e8a87c;font-family:'Cormorant Garamond',serif}
+body[data-theme="wano"] .hs-dots button.act,
+body[data-theme="wano"] .side-dots button.act{background:#ffe4c4;box-shadow:0 0 8px rgba(240,195,140,.55)}
+body[data-theme="wano"] .task-item{border-left-color:rgba(217,95,59,.55)}
+body[data-theme="wano"] #plBarFill{background:linear-gradient(90deg,#a83a1e,#ffe4c4)}
+body[data-theme="wano"] #plKnob{background:#ffe4c4;box-shadow:0 0 12px rgba(240,195,140,.8)}
+body[data-theme="wano"] .pal-item.sel{background:rgba(217,95,59,.2);color:#fff}
+body[data-theme="wano"] ::-webkit-scrollbar-thumb{background:#26150e}
+body[data-theme="wano"] ::-webkit-scrollbar-track{background:#0f0806}
