@@ -606,3 +606,20 @@ body[data-theme="wano"] #plKnob{background:#ffe4c4;box-shadow:0 0 12px rgba(240,
 body[data-theme="wano"] .pal-item.sel{background:rgba(217,95,59,.2);color:#fff}
 body[data-theme="wano"] ::-webkit-scrollbar-thumb{background:#26150e}
 body[data-theme="wano"] ::-webkit-scrollbar-track{background:#0f0806}
+
+/* ============================================================
+   АДАПТИВ МЕДИА-ФОНОВ И ВИДЖЕТОВ (телефон)
+   v36.4 — нативные правила вместо JS-сканера
+   ============================================================ */
+@media(max-width:700px){
+  /* NAS-виджет телеметрии: на телефоне не показываем */
+  .tlm-hud{display:none!important}
+
+    /* темы 3 и 5: фокус кадра — на вертикальном экране
+     работает в основном ПЕРВОЕ число (горизонталь) */
+  body[data-theme="necro"] .bg-media{object-position:82% 50%!important}
+  body[data-theme="zoro"] .bg-media{object-position:82% 50%!important}
+
+  /* тема 6: часы крупнее и чуть выше центра */
+        .bg-iframe{transform:scale(3.6)!important;transform-origin:50% 40%}
+}

@@ -1,24 +1,22 @@
 'use strict';
 /* ============================================================
-   TABLO — core.js · ЧИСТАЯ СБОРКА v34
+   TABLO — core.js · ЧИСТАЯ СБОРКА v36.3
    Голова: утилиты, часы, телеметрия, задачи, заметки, палитра
    команд, HUD, менеджер ссылок.
-   Середина: темы (8 шт.), фоны wano/zoro, raiden = АРТ
-   (assets/bg/raiden.jpg) + живые всполохи и молнии,
-   медиа-фоны (clock = чистые iframe-часы),
-   диспетчер drawBG, горячие клавиши 1–8,
-   GLITCH темы 7 (oshi · Арлекино) по всей странице.
-   Правка v34: AGENT учитывает путь Pages (/Panel/).
-   Хвост: MUSIC v19 — свой трек на каждую тему (assets/music).
+   Середина: темы (9 шт.), wano/zoro/raiden(арт)/nodus,
+   медиа-фоны, диспетчер drawBG, клавиши 1–9.
+   NODUS UI — тема 9 как полноэкранная сцена (слайды,
+   параллакс, прицел-компас, хроники, вести, сообщество).
+   MOBILE v36.3: NAS-карточка скрыта сканером, фокус кадров
+   видео necro/zoro, крупные часы (тема 6), шапка nodus
+   перестроена колонкой, «Далее» поднята над переключателем.
+   Хвост: GLITCH (oshi) + MUSIC v19 (трек на каждую тему).
    ============================================================ */
 const $=s=>document.querySelector(s);
 const LS=k=>'tablo5_'+k;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(LS(k)))??d}catch(e){return d}};
 const save=(k,v)=>localStorage.setItem(LS(k),JSON.stringify(v));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-/* Адрес ассетов: на Pages сайт живёт в /Panel/, поэтому базу
-   берём из адреса страницы. Локально (http://127.0.0.1:8787)
-   pathname заканчивается именем файла — срезаем его, остаётся '/'. */
 const AGENT=/^https?:$/.test(location.protocol)
   ?location.origin+location.pathname.replace(/[^/]*$/,'')
   :'http://127.0.0.1:8787';
@@ -39,8 +37,8 @@ function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;
     vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25}));}
 addEventListener('resize',resize);resize();
 
-/* ---------- темы: финальный набор (порядок = клавиши 1–8) ---------- */
-const THEMES=['gilded','forest','necro','raiden','zoro','clock','oshi','wano'];
+/* ---------- темы: финальный набор (порядок = клавиши 1–9) ---------- */
+const THEMES=['gilded','forest','necro','raiden','zoro','clock','oshi','wano','nodus'];
 let startTheme=load('theme','gilded');
 if(!THEMES.includes(startTheme))startTheme='gilded';
 document.body.dataset.theme=startTheme;
@@ -619,8 +617,7 @@ function drawZoro(cv){
 
 /* ============================================================
    ТЕМА raiden: АРТ (assets/bg/raiden.jpg) + живые фиолетовые
-   всполохи, искры и молнии ПОВЕРХ арта. Нет файла —
-   работает фиолетовый градиент, ошибок не будет.
+   всполохи, искры и молнии. Нет файла — градиент.
    ============================================================ */
 var rnB=[],rnM=[],rnC=[],rnInit=false,rnBase=null;
 var rfB=[],rfK=[],rfCool=100+Math.round(Math.random()*150);
@@ -742,6 +739,94 @@ function drawRaidenFx(cv){
 }
 
 /* ============================================================
+   ТЕМА nodus (9): атмосфера под текущий слайд (ndSlide
+   задаёт NODUS UI ниже). Палитры: кузня / пепел / нити-
+   хроники / вести / сообщество. Пепел, угли, дождь,
+   световые нити, виньетка.
+   ============================================================ */
+var ndSlide=0,ndCurPal=-1;
+var ndA=[],ndE=[],ndR=[],ndTh=[],ndBase2=null,ndVig2=null,ndInit=false;
+var ndPal=[
+ {top:'#0a0603',mid:'#1b0d05',bot:'#38140a',gl:'255,150,70'},
+ {top:'#0d0f10',mid:'#22262a',bot:'#3f454a',gl:'205,210,215'},
+ {top:'#04121a',mid:'#0c2b33',bot:'#16404a',gl:'150,225,235'},
+ {top:'#05070a',mid:'#101418',bot:'#1d2226',gl:'185,195,205'},
+ {top:'#020303',mid:'#0a0b0c',bot:'#151617',gl:'130,135,140'}
+];
+function ndInitFn(cv){
+  ndInit=true;ndA=[];ndE=[];ndR=[];ndTh=[];ndCurPal=-1;
+  for(let i=0;i<9;i++)ndTh.push({x:Math.random(),amp:14+Math.random()*36,
+    fq:.5+Math.random()*.9,sp:(Math.random()<.5?-1:1)*(.05+.15*Math.random()),
+    ph:Math.random()*6.28,w:.6+Math.random()*1.2,a:.04+Math.random()*.07});
+  const n=Math.min(90,Math.round(cv.width*cv.height/20000));
+  for(let i=0;i<n;i++)ndA.push({x:Math.random()*cv.width,y:Math.random()*cv.height,
+    s:1+Math.random()*2.6,vy:.12+Math.random()*.4,sw:Math.random()*6.28,
+    sws:.2+Math.random()*.5,a:.1+Math.random()*.28,ph:Math.random()*6.28});
+  const ne=Math.min(26,Math.round(cv.width*cv.height/52000));
+  for(let i=0;i<ne;i++)ndE.push(newEmber(cv,true));
+  for(let i=0;i<130;i++)ndR.push({x:Math.random()*cv.width,y:Math.random()*cv.height,
+    l:10+Math.random()*22,v:5+Math.random()*7});
+}
+function drawNodus(cv){
+  const p=ndPal[ndSlide]||ndPal[0];
+  if(!ndInit)ndInitFn(cv);
+  if(!ndBase2||ndCurPal!==ndSlide){
+    ndCurPal=ndSlide;
+    ndBase2=ctx.createLinearGradient(0,0,0,cv.height);
+    ndBase2.addColorStop(0,p.top);ndBase2.addColorStop(.55,p.mid);ndBase2.addColorStop(1,p.bot);
+    ndVig2=ctx.createRadialGradient(cv.width/2,cv.height/2,Math.min(cv.width,cv.height)*.3,
+      cv.width/2,cv.height/2,Math.max(cv.width,cv.height)*.8);
+    ndVig2.addColorStop(0,'rgba(0,0,0,0)');ndVig2.addColorStop(1,'rgba(0,2,3,.7)');
+  }
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle=ndBase2;ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.globalCompositeOperation='lighter';
+  const gl=ctx.createRadialGradient(cv.width*.5,cv.height*1.05,0,
+    cv.width*.5,cv.height*1.05,cv.height*.75);
+  gl.addColorStop(0,'rgba('+p.gl+','+(ndSlide===0?.22:.12)+')');
+  gl.addColorStop(1,'rgba('+p.gl+',0)');
+  ctx.fillStyle=gl;ctx.fillRect(0,0,cv.width,cv.height);
+  for(const t of ndTh){
+    ctx.beginPath();
+    for(let k=0;k<=8;k++){
+      const yy=k/8*cv.height;
+      const xx=t.x*cv.width+Math.sin(yy*t.fq*.012+gsT*t.sp+t.ph)*t.amp;
+      if(k)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);
+    }
+    ctx.strokeStyle='rgba('+p.gl+','+t.a.toFixed(3)+')';
+    ctx.lineWidth=t.w;ctx.stroke();
+  }
+  for(const a of ndA){
+    a.y-=a.vy;a.x+=Math.sin(gsT*a.sws+a.sw)*.5;
+    if(a.y<-10){a.y=cv.height+10;a.x=Math.random()*cv.width;}
+    const al=a.a*(.5+.5*Math.sin(gsT*.6+a.ph));
+    ctx.fillStyle='rgba(190,196,192,'+al.toFixed(3)+')';
+    ctx.beginPath();ctx.ellipse(a.x,a.y,a.s,a.s*.6,0,0,7);ctx.fill();
+  }
+  if(ndSlide<2){
+    for(const e of ndE){
+      e.y-=e.vy;e.x+=Math.sin(gsT*e.sws+e.swp)*.35;
+      if(e.y<-10){e.y=cv.height+10;e.x=Math.random()*cv.width;}
+      const al=e.a*(.55+.45*Math.sin(gsT*e.tw+e.ph));
+      const g=ctx.createRadialGradient(e.x,e.y,0,e.x,e.y,e.r*7);
+      g.addColorStop(0,'rgba(255,190,120,'+(al*.85).toFixed(3)+')');
+      g.addColorStop(.4,'rgba(226,112,54,'+(al*.4).toFixed(3)+')');
+      g.addColorStop(1,'rgba(226,112,54,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(e.x,e.y,e.r*7,0,7);ctx.fill();
+    }
+  }
+  if(ndSlide===2){
+    ctx.strokeStyle='rgba(190,225,235,.16)';ctx.lineWidth=1;
+    for(const d of ndR){
+      d.y+=d.v;if(d.y>cv.height+d.l){d.y=-d.l;d.x=Math.random()*cv.width;}
+      ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-2,d.y+d.l);ctx.stroke();
+    }
+  }
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle=ndVig2;ctx.fillRect(0,0,cv.width,cv.height);
+}
+
+/* ============================================================
    Медиа-фоны: только рабочие (necro, zoro, clock, oshi)
    ============================================================ */
 var BGMEDIA={
@@ -796,7 +881,7 @@ function drawBG(){
     pts=Array.from({length:Math.min(70,Math.round(cvv.width*cvv.height/26000))},
       ()=>({x:Math.random()*cvv.width,y:Math.random()*cvv.height,
         vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25}));
-    wInit=false;zInit=false;rnInit=false;
+    wInit=false;zInit=false;rnInit=false;ndInit=false;
     rdB=[];rdS=[];rdK=[];rdQ=[];rdR=[];rdFreeze=0;rdDark=0;
     rfB=[];rfK=[];rfCool=100+Math.round(Math.random()*150);
   }
@@ -810,12 +895,13 @@ function drawBG(){
   if(th==='wano')drawWano(cvv);
   else if(th==='zoro')drawZoro(cvv);
   else if(th==='raiden')drawRaiden(cvv);
+  else if(th==='nodus')drawNodus(cvv);
   else drawNet(cvv,th,light);
   requestAnimationFrame(drawBG);
 }
 drawBG();
 
-/* ---------- горячие клавиши тем: 1–8 ---------- */
+/* ---------- горячие клавиши тем: 1–9 ---------- */
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   const tag=(e.target&&e.target.tagName)||'';
@@ -826,15 +912,328 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ============================================================
+   MOBILE: NAS-карточка скрыта на телефонах, кнопки тем ‹ ›
+   v36.3: сканер карточки NAS (v36.2) + фокус кадров видео
+   necro/zoro (object-position) + увеличение часов (тема 6).
+   ============================================================ */
+(function(){
+  function hideNas(){
+    if(innerWidth>820)return;
+    let el=null;
+    document.querySelectorAll('*').forEach(n=>{
+      const t=n.textContent||'';
+      if(/CERBERUS/i.test(t)&&t.length<400){
+        if(!el||t.length<el.textContent.length)el=n;
+      }
+    });
+    if(!el)return;
+    const va=innerWidth*innerHeight;
+    let best=el;
+    for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){
+      const r=p.getBoundingClientRect();
+      if(r.width*r.height>va*.25)break;
+      best=p;
+    }
+    best.classList.add('mob-nas');
+    best.style.setProperty('display','none','important');
+  }
+  hideNas();
+  setInterval(hideNas,1500);
+  new MutationObserver(hideNas)
+    .observe(document.body,{childList:true,subtree:true});
+
+  const nav=document.createElement('div');
+  nav.className='mob-themenav';
+  const prev=document.createElement('button');prev.textContent='‹';
+  prev.title='Предыдущая тема';prev.type='button';
+  const name=document.createElement('span');name.className='mtn-name';
+  const next=document.createElement('button');next.textContent='›';
+  next.title='Следующая тема';next.type='button';
+  nav.append(prev,name,next);
+  document.body.appendChild(nav);
+  const cname=()=>{name.textContent=document.body.dataset.theme.toUpperCase();};
+  cname();
+  new MutationObserver(cname)
+    .observe(document.body,{attributes:true,attributeFilter:['data-theme']});
+  const go=d=>{const i=THEMES.indexOf(document.body.dataset.theme);
+    applyTheme(THEMES[(i+d+THEMES.length)%THEMES.length]);};
+  prev.addEventListener('click',()=>go(-1));
+  next.addEventListener('click',()=>go(1));
+
+  const st=document.createElement('style');
+  st.textContent=
+    '.mob-themenav{display:none}'+
+    '@media(max-width:820px){'+
+    '#tlmHud,.mob-nas{display:none!important}'+
+    /* фокус кадра видео на мобиле: крути проценты под себя */
+    'body[data-theme="necro"] .bg-media{object-position:70% 50%!important}'+
+    'body[data-theme="zoro"] .bg-media{object-position:65% 50%!important}'+
+    /* часы (тема 6): крупнее и чуть выше центра */
+        '.bg-media.bg-iframe{transform:scale(3.6);transform-origin:50% 50%}'+
+    '.mob-themenav{display:flex;position:fixed;bottom:12px;left:50%;'+
+    'transform:translateX(-50%);gap:8px;z-index:9500;align-items:center}'+
+    '.mob-themenav button{width:44px;height:44px;border-radius:50%;'+
+    'background:rgba(10,12,14,.72);border:1px solid rgba(255,255,255,.25);'+
+    'color:#fff;font-size:1.3rem;line-height:1;cursor:pointer;'+
+    'backdrop-filter:blur(6px);transition:.2s}'+
+    '.mob-themenav button:active{transform:scale(.92)}'+
+    '.mtn-name{font:600 .62rem/1 Oxanium,monospace;letter-spacing:.16em;'+
+    'color:rgba(255,255,255,.78);background:rgba(10,12,14,.6);'+
+    'border:1px solid rgba(255,255,255,.16);padding:9px 12px;'+
+    'border-radius:18px;text-transform:uppercase}}';
+  document.head.appendChild(st);
+})();
+
+/* ============================================================
+   NODUS UI · тема 9 — полноэкранная сцена.
+   Оригинальный дизайн в духе тёмного кинематографичного
+   референса: топ-меню, логотип-разрядка, 5 слайдов с
+   перелистыванием (колесо / стрелки / свайп / шеврон),
+   параллакс, прицел-компас, посимвольное проявление
+   заголовков, таймлайн хроник, карточка новостей.
+   Тексты — свои. Графика HoYoverse не используется.
+   ============================================================ */
+(function(){
+  const ND_SLIDES=[
+    {pal:0,
+     bg:'radial-gradient(70% 60% at 50% 88%, rgba(255,120,40,.30), rgba(255,120,40,0) 70%), linear-gradient(180deg,#070402 0%,#180b04 55%,#2c1106 100%)',
+     t:'Оплети божественное. Сруби Узел',
+     s:['Мир расплетается по швам — верни нити порядка.','Пробуждение уже близко.']},
+    {pal:1,
+     bg:'radial-gradient(80% 70% at 50% 100%, rgba(210,215,220,.14), rgba(210,215,220,0) 70%), linear-gradient(180deg,#0b0d0e,#202427 60%,#3a4045)',
+     t:'Руби · Куй · Строй',
+     s:['Меняй роль и снаряжение на ходу,','срезая нити судьбы одним взмахом.']},
+    {pal:2,
+     bg:'radial-gradient(60% 50% at 50% 20%, rgba(120,200,215,.10), rgba(120,200,215,0) 65%), linear-gradient(180deg,#02090e,#0a2530 60%,#123a42)',
+     t:'Переплетай чудо заново',
+     s:['Смотри в лицо грозам и колоссам,','рождённым из распавшихся нитей.'],chron:true},
+    {pal:3,
+     bg:'radial-gradient(70% 60% at 50% 90%, rgba(120,130,140,.10), transparent 70%), linear-gradient(180deg,#040506,#0e1113 60%,#191d20)',
+     t:'Вести с Порога',
+     s:['Развёртки, отчёты и летопись Порога.'],news:true},
+    {pal:4,
+     bg:'linear-gradient(180deg,#010102,#070708 60%,#0e0f10)',
+     t:'Вместе',
+     s:['Найди соратников — и плети нити общими руками.'],comm:true}
+  ];
+  const MENU=['Обзор','Возможности','Хроники','Вести','Сообщество'];
+  const CHAPS=['Заперто','Заперто','Первозданный миф','Заперто','Заперто'];
+
+  const st=document.createElement('style');
+  st.textContent=`
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&display=swap');
+body[data-theme="nodus"]{overflow:hidden!important}
+body[data-theme="nodus"] main,
+body[data-theme="nodus"] .topbar,
+body[data-theme="nodus"] .side-widget,
+body[data-theme="nodus"] #tlmHud,
+body[data-theme="nodus"] footer{display:none!important}
+body[data-theme="nodus"] .snd-toggle{position:fixed;top:26px;right:34px;margin-left:0;z-index:9700}
+.nodus-root{position:fixed;inset:0;z-index:8000;display:none;color:#eae5d9;
+ font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;user-select:none}
+body[data-theme="nodus"] .nodus-root{display:block}
+.nd-top{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;
+ padding:26px clamp(18px,4vw,52px)}
+.nd-menu{display:flex;gap:clamp(12px,3vw,42px)}
+.nd-menu button{background:none;border:none;color:rgba(234,229,217,.6);cursor:pointer;
+ font:500 clamp(.8rem,1.1vw,1.05rem)/1 'Cormorant Garamond',Georgia,serif;
+ letter-spacing:.08em;padding:6px 2px;position:relative;transition:color .4s;white-space:nowrap}
+.nd-menu button::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(240,236,226,.9),transparent);
+ transform:scaleX(0);transition:transform .5s}
+.nd-menu button.act{color:#f4f0e6;text-shadow:0 0 12px rgba(255,255,255,.35)}
+.nd-menu button.act::after{transform:scaleX(1)}
+.nd-menu button:hover{color:#f4f0e6}
+.nd-logo{position:absolute;left:50%;top:30px;transform:translateX(-50%);
+ color:#f4f0e6;pointer-events:none;letter-spacing:.85em;padding-left:.85em;
+ font:500 clamp(1rem,1.6vw,1.5rem)/1 'Cormorant Garamond',Georgia,serif}
+.nd-logo::after{content:'';position:absolute;left:50%;top:-10px;bottom:-10px;width:1px;
+ background:linear-gradient(180deg,transparent,rgba(255,255,255,.55),transparent)}
+.nd-stage{position:absolute;inset:0;overflow:hidden}
+.nd-slide{position:absolute;inset:0;opacity:0;visibility:hidden;
+ transition:opacity 1.1s ease,visibility 1.1s}
+.nd-slide.act{opacity:1;visibility:visible}
+.nd-bg{position:absolute;inset:-6%;transform:scale(1.08);will-change:transform}
+.nd-fg{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;
+ align-items:center;justify-content:flex-end;padding-bottom:13vh;text-align:center;
+ will-change:transform}
+.nd-cap{font:600 clamp(2rem,4.6vw,4rem)/1.15 'Cormorant Garamond',Georgia,serif;
+ letter-spacing:.05em;color:#f2eee3;text-shadow:0 2px 24px rgba(0,0,0,.65);margin:0 16px}
+.nd-subs{margin-top:18px}
+.nd-l{display:block;font:400 clamp(.9rem,1.4vw,1.2rem)/1.8 'Cormorant Garamond',Georgia,serif;
+ color:rgba(232,228,218,.75);letter-spacing:.04em;opacity:0;transform:translateY(12px)}
+.nd-ch{display:inline-block;opacity:0;transform:translateY(14px)}
+.nd-act{animation:ndIn .8s cubic-bezier(.2,.6,.2,1) forwards}
+.nd-aim{position:absolute;left:50%;top:50%;width:min(320px,58vw);aspect-ratio:1;
+ transform:translate(-50%,-50%);z-index:4;pointer-events:none;opacity:.5}
+.nd-aim::before{content:'';position:absolute;inset:0;border-radius:50%;
+ border:1px solid rgba(255,255,255,.16);animation:ndSpin 46s linear infinite}
+.nd-aim::after{content:'';position:absolute;inset:15%;border-radius:50%;
+ border:1px dashed rgba(255,255,255,.12);animation:ndSpin 70s linear infinite reverse}
+.nd-aim i{position:absolute;background:rgba(255,255,255,.28)}
+.nd-aim i:nth-child(1){left:50%;top:8%;bottom:8%;width:1px}
+.nd-aim i:nth-child(2){top:50%;left:8%;right:8%;height:1px}
+.nd-aim b{position:absolute;left:50%;top:50%;font-size:.9rem;color:rgba(255,255,255,.6);
+ transform:translate(-50%,-50%);font-weight:400}
+.nd-foot{position:absolute;left:0;right:0;bottom:0;z-index:30;display:flex;
+ align-items:center;justify-content:center;padding:26px 40px}
+.nd-more{background:none;border:none;cursor:pointer;color:rgba(240,236,226,.85);
+ font:500 .95rem/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.22em;padding:8px 6px;
+ position:relative;transition:opacity .5s}
+.nd-more::after{content:'';position:absolute;left:20%;right:20%;bottom:0;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(240,236,226,.6),transparent)}
+.nd-prog{position:absolute;right:40px;bottom:34px;font:400 .8rem/1 Georgia,serif;
+ letter-spacing:.3em;color:rgba(240,236,226,.5)}
+.nd-num{position:absolute;left:40px;bottom:34px;font:400 .8rem/1 Georgia,serif;
+ letter-spacing:.3em;color:rgba(240,236,226,.5)}
+.nd-chaps{position:absolute;left:0;right:0;bottom:8vh;z-index:6;
+ display:flex;justify-content:space-around;align-items:flex-end;padding:0 4vw;opacity:0;
+ transition:opacity 1s .4s}
+.nd-chron .nd-chaps{opacity:1}
+.nd-chron .nd-more{opacity:0;pointer-events:none}
+.nd-chap{position:relative;text-align:center;font:500 clamp(.85rem,1.4vw,1.3rem)/1
+ 'Cormorant Garamond',Georgia,serif;letter-spacing:.1em;color:rgba(232,228,218,.42)}
+.nd-chap::before{content:'';position:absolute;left:50%;bottom:calc(100% + 26px);
+ width:1px;height:26px;background:rgba(255,255,255,.35)}
+.nd-chap.on{color:#f4f0e6;font-size:clamp(1.05rem,1.8vw,1.7rem);text-shadow:0 0 18px rgba(255,255,255,.3)}
+.nd-card{display:grid;grid-template-columns:1.2fr 1fr;max-width:1080px;width:min(1080px,88vw);
+ margin-top:34px;text-align:left;border:1px solid rgba(255,255,255,.08);
+ background:linear-gradient(120deg,rgba(20,18,14,.88),rgba(34,30,24,.72));
+ box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.nd-card .ph{position:relative;min-height:220px;
+ background:radial-gradient(60% 60% at 50% 40%, rgba(255,150,60,.35), rgba(255,150,60,0) 70%), linear-gradient(180deg,#120a05,#241007)}
+.nd-card .ph::after{content:'❖';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ font-size:3rem;color:rgba(255,220,170,.5)}
+.nd-card .bd{padding:26px 30px}
+.nd-date{color:#c9a86a;letter-spacing:.22em;font-size:.95rem}
+.nd-card h3{margin:10px 0 12px;font:600 clamp(1.05rem,1.6vw,1.4rem)/1.4
+ 'Cormorant Garamond',Georgia,serif;color:#f2eee3}
+.nd-card p{margin:0;font:400 .95rem/1.7 Georgia,serif;color:rgba(232,228,218,.65)}
+.nd-read{display:inline-block;margin-top:20px;padding:10px 24px;
+ border:1px solid rgba(240,236,226,.35);color:#f2eee3;font-size:.9rem;
+ letter-spacing:.16em;background:rgba(0,0,0,.25);cursor:pointer;transition:.3s}
+.nd-read:hover{border-color:rgba(240,236,226,.8)}
+.nd-soc{display:flex;gap:26px;margin-top:26px}
+.nd-soc span{width:52px;height:52px;border:1px solid rgba(255,255,255,.25);border-radius:50%;
+ display:grid;place-items:center;font:500 1rem/1 Georgia,serif;color:rgba(240,236,226,.8);
+ transition:.3s}
+.nd-soc span:hover{border-color:rgba(240,236,226,.8);background:rgba(255,255,255,.06)}
+@keyframes ndIn{to{opacity:1;transform:translateY(0)}}
+@keyframes ndSpin{to{transform:rotate(360deg)}}
+@media(max-width:820px){
+ .nd-top{flex-direction:column;align-items:center;gap:10px;padding-top:16px}
+ .nd-logo{position:static;transform:none;order:1;
+  letter-spacing:.55em;padding-left:.55em;font-size:1.05rem}
+ .nd-menu{order:2;gap:14px;flex-wrap:wrap;justify-content:center}
+ .nd-menu button{font-size:.78rem}
+ .nd-card{grid-template-columns:1fr}
+ .nd-prog,.nd-num{display:none}
+ .nd-fg{padding-bottom:20vh}
+ .nd-foot{bottom:70px}
+}`;
+  document.head.appendChild(st);
+
+  const root=document.createElement('div');
+  root.className='nodus-root';
+  root.innerHTML=`
+   <div class="nd-top">
+    <nav class="nd-menu">${MENU.map((m,i)=>'<button data-s="'+i+'"'+(i===0?' class="act"':'')+'>'+m+'</button>').join('')}</nav>
+    <div class="nd-logo">TABLO</div>
+   </div>
+   <div class="nd-stage">${ND_SLIDES.map((sl,i)=>`
+    <section class="nd-slide${i===0?' act':''}">
+     <div class="nd-bg" style="background:${sl.bg}"></div>
+     <div class="nd-aim"><i></i><i></i><b>◈</b></div>
+     <div class="nd-fg">
+      <h2 class="nd-cap"></h2>
+      <div class="nd-subs"></div>
+      ${sl.news?`<div class="nd-card"><div class="ph"></div><div class="bd">
+        <div class="nd-date">[ 2026 · 12 ]</div>
+        <h3>Nodus: сцена Порога открылась в TABLO</h3>
+        <p>Пять экранов, параллакс и хроники — теперь тема живёт как отдельная сцена. Листайте колесом или шевроном внизу.</p>
+        <span class="nd-read">Читать</span></div></div>`:''}
+      ${sl.comm?`<div class="nd-soc"><span title="X">Х</span><span title="Видео">▶</span><span title="Музыка">♪</span></div>`:''}
+     </div>
+     ${sl.chron?`<div class="nd-chaps">${CHAPS.map((c,j)=>'<span class="nd-chap'+(j===2?' on':'')+'">'+c+'</span>').join('')}</div>`:''}
+    </section>`).join('')}
+   </div>
+   <div class="nd-foot"><button class="nd-more">Далее</button></div>
+   <div class="nd-num">ПОРОГ</div>
+   <div class="nd-prog">01 / ${String(ND_SLIDES.length).padStart(2,'0')}</div>`;
+  document.body.appendChild(root);
+
+  const slides=[...root.querySelectorAll('.nd-slide')];
+  const mbt=[...root.querySelectorAll('.nd-menu button')];
+  const prog=root.querySelector('.nd-prog');
+  const more=root.querySelector('.nd-more');
+  let cur=0,lock=false;
+
+  function fillSlide(sec,sl){
+    const cap=sec.querySelector('.nd-cap');
+    const subs=sec.querySelector('.nd-subs');
+    cap.innerHTML=sl.t.split('').map((ch,i)=>ch===' '
+      ?'<span class="nd-ch">&nbsp;</span>'
+      :'<span class="nd-ch" style="animation-delay:'+(i*34)+'ms">'+ch+'</span>').join('');
+    subs.innerHTML=sl.s.map((ln,i)=>
+      '<span class="nd-l" style="animation-delay:'+(250+i*180)+'ms">'+ln+'</span>').join('');
+  }
+  slides.forEach(s=>fillSlide(s,ND_SLIDES[slides.indexOf(s)]));
+
+  function go(i){
+    i=(i+ND_SLIDES.length)%ND_SLIDES.length;
+    if(i===cur)return;
+    cur=i;ndSlide=i;
+    slides.forEach((s,j)=>s.classList.toggle('act',j===i));
+    mbt.forEach((b,j)=>b.classList.toggle('act',j===i));
+    root.classList.toggle('nd-chron',!!ND_SLIDES[i].chron);
+    prog.textContent=(i+1<10?'0':'')+(i+1)+' / '+String(ND_SLIDES.length).padStart(2,'0');
+  }
+
+  mbt.forEach(b=>b.addEventListener('click',()=>go(+b.dataset.s)));
+  more.addEventListener('click',()=>go(cur+1));
+
+  addEventListener('wheel',e=>{
+    if(document.body.dataset.theme!=='nodus'||lock)return;
+    lock=true;go(cur+(e.deltaY>0?1:-1));
+    setTimeout(()=>lock=false,950);
+  },{passive:true});
+
+  let ty=null;
+  addEventListener('touchstart',e=>{ty=e.touches[0].clientY;},{passive:true});
+  addEventListener('touchend',e=>{
+    if(ty===null||document.body.dataset.theme!=='nodus')return;
+    const dy=e.changedTouches[0].clientY-ty;ty=null;
+    if(Math.abs(dy)>50)go(cur+(dy<0?1:-1));
+  },{passive:true});
+
+  addEventListener('keydown',e=>{
+    if(document.body.dataset.theme!=='nodus')return;
+    if(e.key==='ArrowDown'||e.key==='PageDown')go(cur+1);
+    else if(e.key==='ArrowUp'||e.key==='PageUp')go(cur-1);
+  });
+
+  addEventListener('mousemove',e=>{
+    if(document.body.dataset.theme!=='nodus')return;
+    const dx=e.clientX/innerWidth-.5,dy=e.clientY/innerHeight-.5;
+    root.querySelectorAll('.nd-slide .nd-bg').forEach(b=>{
+      b.style.transform='translate('+(dx*-18)+'px,'+(dy*-12)+'px) scale(1.08)';});
+    root.querySelectorAll('.nd-slide .nd-fg').forEach(f=>{
+      f.style.transform='translate('+(dx*8)+'px,'+(dy*6)+'px)';});
+  });
+
+  /* кнопка ♪: в nodus живёт поверх сцены, вне nodus — в топбаре */
+  function placeSnd(){
+    const snd=document.querySelector('.snd-toggle');if(!snd)return;
+    if(document.body.dataset.theme==='nodus')document.body.appendChild(snd);
+    else{const tb=document.querySelector('.topbar');
+      if(tb&&snd.parentElement!==tb)tb.appendChild(snd);}
+  }
+  new MutationObserver(placeSnd)
+    .observe(document.body,{attributes:true,attributeFilter:['data-theme']});
+})();
+
+/* ============================================================
    GLITCH · тема 7 (oshi · Арлекино)
-   Характер: «Отец» Дома Очага, красный крест Фатуи,
-   вычеркивание имён. По всей странице:
-   - постоянные едва заметные сканлайны;
-   - редкие вспышки распада: дёрганье контента, RGB-сдвиг
-     (красный/циан по краям заголовков), срезы полос;
-   - редчайшее «стирание»: экран на миг инвертируется и его
-     пересекает расширяющаяся красная черта.
-   Работает только на теме oshi; на остальных — тишина.
    ============================================================ */
 (function(){
   const st=document.createElement('style');
@@ -890,7 +1289,7 @@ document.addEventListener('keydown',e=>{
       document.body.classList.add('gl-a');
       const r=Math.random();
       if(r>.55)document.body.classList.add('gl-b');
-      if(r>.9){ /* «стирание»: красная черта пересекает экран */
+      if(r>.9){
         document.body.classList.add('gl-e');
         sweep.style.transition='none';
         sweep.style.height='3px';
@@ -918,21 +1317,13 @@ document.addEventListener('keydown',e=>{
 /* ═══════════════════════════════════════════════════════════════
    MUSIC · v19 — свой трек на каждую тему
    Файлы в assets/music/<имя_темы>.mp3:
-     gilded.mp3  — Horizon Zero Dawn
-     forest.mp3  — The Witcher 3
-     necro.mp3   — Sci-Fi
-     raiden.mp3  — Luffy — DRUMS OF LIBERATION
-     zoro.mp3    — фонк (montagem pegadora)
-     clock.mp3   — Genshin Impact «Blue Dream»
-     oshi.mp3    — трек темы Арлекино
-     wano.mp3    — Sakura
+     gilded / forest / necro / raiden / zoro / clock / oshi /
+     wano / nodus — по одному треку на тему.
    Нет файла — тема молчит. Смена темы = плавный кроссфейд.
    Кнопка ♪: × / ♪. Запоминается.
    ═══════════════════════════════════════════════════════════════ */
 (function(){
-  const MUSIC_VOL=.35;         /* громкость музыки 0..1 */
-  const FADE_MS=1500;          /* длительность кроссфейда */
-
+  const MUSIC_VOL=.35;
   let on=load('snd','off')==='on';
   let cur=null,curTheme=null;
 
@@ -971,7 +1362,6 @@ document.addEventListener('keydown',e=>{
     apply();
   });
 
-  /* смена темы — кроссфейд на трек новой темы */
   new MutationObserver(apply)
     .observe(document.body,{attributes:true,attributeFilter:['data-theme']});
 
