@@ -13790,6 +13790,94 @@
             }
         ]
     },
+    "10000147": {
+        "Element": "Electric",
+        "Consts": [
+            "/ui/UI_Talent_S_Danica_01.png",
+            "/ui/UI_Talent_S_Danica_02.png",
+            "/ui/UI_Talent_U_Danica_02.png",
+            "/ui/UI_Talent_S_Danica_03.png",
+            "/ui/UI_Talent_U_Danica_01.png",
+            "/ui/UI_Talent_S_Danica_04.png"
+        ],
+        "SkillOrder": [
+            11471,
+            11472,
+            11475
+        ],
+        "Skills": {
+            "11471": "/ui/Skill_A_04.png",
+            "11472": "/ui/Skill_S_Danica_01.png",
+            "11475": "/ui/Skill_E_Danica_01.png"
+        },
+        "ProudMap": {
+            "11471": 14731,
+            "11472": 14732,
+            "11475": 14739
+        },
+        "NameTextMapHash": 2044438002,
+        "SideIconName": "/ui/UI_AvatarIcon_Side_Danica.png",
+        "QualityType": "QUALITY_ORANGE",
+        "WeaponType": "WEAPON_CLAYMORE",
+        "Costumes": {},
+        "BaseProps": {
+            "4": 26.2542,
+            "20": 0.05,
+            "22": 0.5,
+            "7": 60.4283,
+            "1": 1015.2858,
+            "28": 0.0
+        },
+        "PropGrowCurves": {
+            "1": 105,
+            "4": 205,
+            "7": 105
+        },
+        "PromoteProps": [
+            {
+                "1": 0.0,
+                "7": 0.0,
+                "4": 0.0,
+                "6": 0.0
+            },
+            {
+                "1": 870.51575,
+                "7": 51.813,
+                "4": 22.508959,
+                "6": 0.0
+            },
+            {
+                "1": 1489.0402,
+                "7": 88.6275,
+                "4": 38.502167,
+                "6": 0.072
+            },
+            {
+                "1": 2313.7393,
+                "7": 137.7135,
+                "4": 59.826443,
+                "6": 0.144
+            },
+            {
+                "1": 2932.2637,
+                "7": 174.528,
+                "4": 75.81965,
+                "6": 0.144
+            },
+            {
+                "1": 3550.788,
+                "7": 211.3425,
+                "4": 91.81286,
+                "6": 0.216
+            },
+            {
+                "1": 4169.3125,
+                "7": 248.157,
+                "4": 107.80606,
+                "6": 0.288
+            }
+        ]
+    },
     "10000148": {
         "Element": "Electric",
         "Consts": [
@@ -13875,6 +13963,94 @@
                 "7": 210.8925,
                 "4": 79.64775,
                 "23": 0.2667
+            }
+        ]
+    },
+    "10000149": {
+        "Element": "Ice",
+        "Consts": [
+            "/ui/UI_Talent_S_Anastasya_01.png",
+            "/ui/UI_Talent_S_Anastasya_02.png",
+            "/ui/UI_Talent_U_Anastasya_01.png",
+            "/ui/UI_Talent_S_Anastasya_03.png",
+            "/ui/UI_Talent_U_Anastasya_02.png",
+            "/ui/UI_Talent_S_Anastasya_04.png"
+        ],
+        "SkillOrder": [
+            11491,
+            11492,
+            11495
+        ],
+        "Skills": {
+            "11491": "/ui/Skill_A_02.png",
+            "11492": "/ui/Skill_S_Anastasya_01.png",
+            "11495": "/ui/Skill_E_Anastasya_01.png"
+        },
+        "ProudMap": {
+            "11491": 14931,
+            "11492": 14932,
+            "11495": 14939
+        },
+        "NameTextMapHash": 618784050,
+        "SideIconName": "/ui/UI_AvatarIcon_Side_Anastasya.png",
+        "QualityType": "QUALITY_ORANGE",
+        "WeaponType": "WEAPON_BOW",
+        "Costumes": {},
+        "BaseProps": {
+            "4": 27.7438,
+            "20": 0.05,
+            "22": 0.5,
+            "7": 60.60779,
+            "1": 991.4528,
+            "28": 0.0
+        },
+        "PropGrowCurves": {
+            "1": 105,
+            "4": 205,
+            "7": 105
+        },
+        "PromoteProps": [
+            {
+                "1": 0.0,
+                "7": 0.0,
+                "4": 0.0,
+                "22": 0.0
+            },
+            {
+                "1": 850.0811,
+                "7": 51.9669,
+                "4": 23.786062,
+                "22": 0.0
+            },
+            {
+                "1": 1454.0862,
+                "7": 88.89075,
+                "4": 40.686684,
+                "22": 0.096
+            },
+            {
+                "1": 2259.4263,
+                "7": 138.12254,
+                "4": 63.220848,
+                "22": 0.192
+            },
+            {
+                "1": 2863.4312,
+                "7": 175.0464,
+                "4": 80.121475,
+                "22": 0.192
+            },
+            {
+                "1": 3467.4363,
+                "7": 211.97025,
+                "4": 97.022095,
+                "22": 0.288
+            },
+            {
+                "1": 4071.4412,
+                "7": 248.8941,
+                "4": 113.922714,
+                "22": 0.384
             }
         ]
     },

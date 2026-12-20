@@ -1,6 +1,12 @@
 {
   "uid": "737634719",
-  "media_root": "\\\\Cerberus\\home\\Home\\Download\\Media\\Home",
+  "media_root": "\\\\Cerberus\\home\\Home\\Download\\Media\\Home\\MOV",
   "ffmpeg": "C:\\Users\\sandw\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffmpeg.exe",
-  "ffprobe": "C:\\Users\\sandw\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe"
+  "ffprobe": "C:\\Users\\sandw\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.1-full_build\\bin\\ffprobe.exe",
+  "thumb_concurrency": 2,
+  "thumb_timeout": 20,
+  "thumb_queue_timeout": 12,
+  "thumb_width": 352,
+  "thumb_quality": 5,
+  "thumb_max_age": 86400
 }

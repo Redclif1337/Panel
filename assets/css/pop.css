@@ -1,0 +1,99 @@
+/* TABLO — тема pop (единственный источник истины) */
+:root {
+  --pop-bg: #f6f3ec;
+  --pop-surface: #ffffff;
+  --pop-ink: #171717;
+  --pop-muted: #5a5a5a;
+  --pop-line: #171717;
+  --pop-accent: #ff4d2e;
+  --pop-accent-2: #1e6bff;
+  --pop-radius: 14px;
+  --pop-shadow: 4px 4px 0 #171717;
+}
+
+body[data-theme="pop"] {
+  --bg: var(--pop-bg);
+  --surface: var(--pop-surface);
+  --ink: var(--pop-ink);
+  --muted: var(--pop-muted);
+  --line: var(--pop-line);
+  --accent: var(--pop-accent);
+  --accent-2: var(--pop-accent-2);
+  --radius: var(--pop-radius);
+  --shadow: var(--pop-shadow);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body[data-theme="pop"] .tb-nav button {
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+}
+
+body[data-theme="pop"] .tb-nav button:hover {
+  transform: translate(-1px, -1px);
+  background: var(--accent-2);
+  color: #ffffff;
+}
+
+body[data-theme="pop"] .tb-nav button.act {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+  border-bottom: 2px solid var(--line);
+}
+
+body[data-theme="pop"] .card,
+body[data-theme="pop"] .panel,
+body[data-theme="pop"] .widget,
+body[data-theme="pop"] #nasTel {
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+body[data-theme="pop"] .btn,
+body[data-theme="pop"] button.primary {
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 2px 2px 0 var(--line);
+}
+
+body[data-theme="pop"] .btn:active,
+body[data-theme="pop"] button.primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+body[data-theme="pop"] input,
+body[data-theme="pop"] textarea,
+body[data-theme="pop"] select {
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+}
+
+body[data-theme="pop"] a {
+  color: var(--accent-2);
+}
+
+body[data-theme="pop"] ::selection {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+@media (max-width: 820px) {
+  body[data-theme="pop"] #nasTel {
+    display: none;
+  }
+}

@@ -9,10 +9,12 @@
 // Средний клик (колесо) по плитке файла — открыть файл в новой вкладке.
 // ПРОГРЕСС НА АГЕНТЕ: tablo_progress.json (/api/media/progress GET/POST),
 // merge по свежести (when/ts); localStorage — запаска.
-// Кнопка «Пропустить OP/ED»: зоны — весь опенинг (t<op) и весь эндинг
-// (t≥ed). Заливка по времени видео. Калибровка: O — опенинг ЗАКОНЧИЛСЯ,
-// E — эндинг НАЧАЛСЯ. Санитизация: op<15 с — ошибочная калибровка,
-// выбрасывается (и на загрузке, и при записи). Дефолт папки обновляется
+// Кнопка «Пропустить OP/ED»: зоны — весь опенинг (t<op, только при
+// калибровке/главах) и весь эндинг (t≥ed, ВСЕГДА — по умолчанию
+// последние ED_LEN секунд). Заливка по времени видео.
+// Калибровка: O — опенинг ЗАКОНЧИЛСЯ, E — эндинг НАЧАЛСЯ.
+// Санитизация: op<15 с — ошибочная калибровка, выбрасывается
+// (и на загрузке, и при записи). Дефолт папки обновляется
 // последней калибровкой (rec.ts → dk.ts).
 // ДИАГНОСТИКА console.log: показ/тик/скрытие кнопки — префикс [ask].
 // Плеер: натив + фоллбек ffmpeg, дорожки, субтитры, прогрев,
@@ -23,6 +25,21 @@
 // Переход между сериями: заморозка кадра + полупрозрачный лоадер,
 // интро-карточка только при ручном открытии.
 // Стрим: streamStart-нормализация таймстампов, рестарт >3 с.
+// v37.1: HUD прячется по уходу курсора/потере фокуса окна (не только
+// в нативном фуллскрине), ED-зона активна всегда, цифры 1–4 в плеере
+// больше не переключают темы.
+// v37.2: превью бегунка гасится, когда курсор не над полосой;
+// плеер закрывает оверлей медиатеки (нет скроллбара и плиток под видео).
+// v37.3: ED-зона активна ВСЕГДА (без калибровки — последние ED_LEN
+// секунд серии), OP-зона только при известной границе (opKnown).
+// v37.4: закрытие зоны (скип или крестик) отмечается ПОЗОННО
+// (askDone{op,ed}) — скип OP больше не убивает кнопку ED в конце серии.
+// v38.4: двойной клик по видео = фуллскрин без ложной паузы
+// (одиночный клик отложен на 220 мс, двойной его отменяет).
+
+function apiBase(){
+  return String(typeof AGENT!=='undefined'?AGENT:'').replace(/\/+$/,'');
+}
 
 const medPage=$('#mediaPage');
 const medGrid=$('#medGrid'),medCrumb=$('#medCrumb'),medRootLine=$('#medRootLine');
@@ -58,7 +75,51 @@ medResetBtn.addEventListener('click',()=>{
   medSave('medProg',medProg);
   renderTiles();
 });
-medRootLine.parentElement.insertBefore(medResetBtn,medRootLine.nextSibling);
+
+/* ---------- нативная панель навигации (Назад + чипы пути + путь агента) ---------- */
+const medNavHost=medCrumb.parentElement;
+const medCrumbAnchor=medCrumb.nextSibling;
+
+const medNav=document.createElement('div');
+medNav.className='med-nav';
+
+const medNavLeft=document.createElement('div');
+medNavLeft.className='med-nav-left';
+
+const medUpBtn=document.createElement('button');
+medUpBtn.type='button';
+medUpBtn.className='med-back-dir';
+medUpBtn.innerHTML='← Назад';
+medUpBtn.title='Перейти на уровень выше';
+medUpBtn.addEventListener('click',()=>{
+  if(!medDir)return;
+  const i=medDir.lastIndexOf('/');
+  medOpen(i>=0?medDir.slice(0,i):'');
+});
+
+medNavLeft.appendChild(medUpBtn);
+medNavLeft.appendChild(medCrumb);
+medNav.appendChild(medNavLeft);
+medNav.appendChild(medResetBtn);
+
+if(medNavHost)medNavHost.insertBefore(medNav,medCrumbAnchor);
+
+const medPathBox=document.createElement('details');
+medPathBox.className='med-path-details';
+const medPathSum=document.createElement('summary');
+medPathSum.textContent='Путь агента';
+const medPathCode=document.createElement('code');
+medPathBox.append(medPathSum,medPathCode);
+if(medRootLine)medRootLine.replaceWith(medPathBox);
+
+function syncMedRootLine(text){
+  if(!text){
+    medPathBox.style.display='none';
+    return;
+  }
+  medPathBox.style.display='';
+  medPathCode.textContent=text.replace(/^путь агента:\s*/i,'');
+}
 
 /* ================= СИНХРОНИЗАЦИЯ ПРОГРЕССА С АГЕНТОМ ================= */
 const MED_SYNC_KEYS=['medProg','medSkip','medAutoSkip','medRate','medSharp'];
@@ -76,7 +137,9 @@ function medSave(key,val){
 }
 async function pushState(){
   try{
-    const r=await fetch(AGENT+'/api/media/progress',{
+    const base=apiBase();
+    if(!base)return;
+    const r=await fetch(base+'/api/media/progress',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify(medStateObj())
     });
@@ -92,7 +155,9 @@ function mergeByFreshness(src,dst,fld){
 }
 async function pullState(){
   try{
-    const r=await fetch(AGENT+'/api/media/progress',{cache:'no-store'});
+    const base=apiBase();
+    if(!base)return;
+    const r=await fetch(base+'/api/media/progress',{cache:'no-store'});
     if(!r.ok)return;
     const d=await r.json();
     if(!d.ok||!d.state)return;
@@ -114,7 +179,9 @@ async function pullState(){
 }
 window.addEventListener('beforeunload',()=>{
   try{
-    navigator.sendBeacon(AGENT+'/api/media/progress',
+    const base=apiBase();
+    if(!base)return;
+    navigator.sendBeacon(base+'/api/media/progress',
       new Blob([JSON.stringify(medStateObj())],{type:'application/json'}));
   }catch(_){}
 });
@@ -199,7 +266,7 @@ async function medOpen(dir){
   medDir=dir||'';medErr='';
   medGrid.innerHTML='<div class="med-empty">Загрузка…</div>';
   try{
-    const r=await fetch(AGENT+'/api/media/tree?p='+encodeURIComponent(medDir),{cache:'no-store'});
+    const r=await fetch(apiBase()+'/api/media/tree?p='+encodeURIComponent(medDir),{cache:'no-store'});
     const d=await r.json();
     medRoot=d.root||'';
     if(!d.ok){medErr=d.err||('HTTP '+r.status);medDirs=[];medFiles=[];}
@@ -209,26 +276,38 @@ async function medOpen(dir){
     medErr='агент недоступен ('+(e.message||'fetch failed')+')';
     medDirs=[];medFiles=[];
   }
-  medRootLine.textContent=medRoot?('путь агента: '+medRoot):'';
+  syncMedRootLine(medRoot?('путь агента: '+medRoot):'');
   renderCrumb();renderTiles();
 }
 
 function renderCrumb(){
-  const parts=medDir?medDir.split('/'):[];
-  let html='<a data-p="">КОРЕНЬ</a>';
+  const parts=medDir?medDir.split('/').filter(Boolean):[];
+  medUpBtn.disabled=parts.length===0;
+
+  let html=parts.length
+    ?'<button type="button" class="med-crumb-btn" data-p="">КОРЕНЬ</button>'
+    :'<span class="med-crumb-cur">КОРЕНЬ</span>';
+
   let acc='';
-  for(const p of parts){
+  parts.forEach((p,idx)=>{
     acc=acc?acc+'/'+p:p;
-    html+='<span class="sep">/</span><a data-p="'+esc(acc)+'">'+esc(p)+'</a>';
-  }
+    const isLast=idx===parts.length-1;
+    html+='<span class="med-crumb-sep">›</span>';
+    if(isLast){
+      html+='<span class="med-crumb-cur">'+esc(p.replace(/[_]+/g,' '))+'</span>';
+    }else{
+      html+='<button type="button" class="med-crumb-btn" data-p="'+esc(acc)+'">'+
+        esc(p.replace(/[_]+/g,' '))+'</button>';
+    }
+  });
   medCrumb.innerHTML=html;
 }
 medCrumb.addEventListener('click',e=>{
-  const a=e.target.closest('a');if(!a)return;
-  medOpen(a.dataset.p);
+  const btn=e.target.closest('button[data-p]');
+  if(!btn)return;
+  medOpen(btn.dataset.p);
 });
 
-/* индекс акцентной плитки текущей папки — им живёт и строка «продолжить» */
 let curResumeIdx=-1;
 
 function renderTiles(){
@@ -239,8 +318,6 @@ function renderTiles(){
     renderResume();
     return;
   }
-  /* акцент «продолжить» — первая недосмотренная серия папки
-     (просмотрено ИЛИ реально начата: t больше 20 с) */
   curResumeIdx=-1;
   medFiles.forEach((f,i)=>{
     if(curResumeIdx>=0)return;
@@ -276,8 +353,6 @@ function renderTiles(){
   renderResume();
 }
 
-/* клик по ↺ — ПОЛНЫЙ сброс серии: галочка, позиция, всё.
-   when=Date.now() обязателен: локальная запись свежее серверной */
 medGrid.addEventListener('click',e=>{
   const um=e.target.closest('.unmark');
   if(um){
@@ -299,7 +374,6 @@ medGrid.addEventListener('click',e=>{
   }
 });
 
-/* средний клик (колесо) по плитке файла — файл в новой вкладке */
 medGrid.addEventListener('auxclick',e=>{
   if(e.button!==1)return;
   const t=e.target.closest('.med-tile');if(!t)return;
@@ -309,9 +383,6 @@ medGrid.addEventListener('auxclick',e=>{
   }
 });
 
-/* «Продолжить»:
-   1) в текущей папке есть недосмотренная → она (зеркало акцентной плитки);
-   2) в папке смотреть нечего → самая СВЕЖАЯ недосмотренная среди всех */
 let resBox=null;
 function lastWatchedCross(){
   let best=null;
@@ -369,11 +440,12 @@ const plPage=$('#playerPage'),vid=$('#vid'),plBox=$('#plBox');
 const plLoader=$('#plLoader'),plLoadStatus=$('#plLoadStatus');
 const plIntro=$('#plIntro'),plPause=$('#plPause'),epGrid=$('#epGrid');
 const OP_LEN=90, ED_LEN=45;
-const OP_MIN=15;       /* опенинг короче 15 с — ошибка калибровки */
-const ED_GAP=30;       /* эндинг должен быть минимум на 30 с позже OP */
-const SKIP_PAD=5;      /* приземление скипа за 5 с до конца OP */
-const ASK_WINDOW=7;    /* заливка кнопки — 7 с КОНТЕНТА (по времени видео) */
-const STABILIZE=3;     /* окно стабилизации времени после первого кадра */
+const OP_MAX=95;
+const OP_MIN=15;
+const ED_GAP=30;
+const SKIP_PAD=5;
+const ASK_WINDOW=7;
+const STABILIZE=3;
 const NATIVE_CODECS=['h264','hevc','vp8','vp9','av1','mpeg4','vp6','theora'];
 let epIdx=-1,switching=false;
 let meta=null,curAudio=-1,baseOffset=0,streamMode=false,ignoreSeek=false;
@@ -384,16 +456,30 @@ let lastBufEnd=0,stallSince=0;
 let barDrag=false;
 let lastSeekT=0,lastSeekP=-999999;
 let streamStart=null;
-let askZone=null,askDismissed=false;
-let askStartT=0;       /* видео-время старта показа кнопки */
-let playStartT=null;   /* видео-время первого кадра текущей серии */
+let askZone=null;
+let askDone={op:false,ed:false};
+let askStartT=0;
+let playStartT=null;
 let askRaf=0,lastAskZone=null;
-let askHbAt=0;         /* время последнего heartbeat-лога */
+let askHbAt=0;
 let pipActive=false;
 let fadeGen=0;
 let wantVol=0.8;
 try{wantVol=(parseFloat($('#plVol').value)/100)||0.8;}catch(_){}
 let prevDocTitle=null;
+let plWasMedia=false;
+let prewarmedRel='';
+
+function triggerPrewarm(rel,step){
+  const base=apiBase();
+  if(!base||!rel||rel===prewarmedRel)return;
+  prewarmedRel=rel;
+  fetch(base+'/api/media/prewarm',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({p:rel,step:step||10})
+  }).catch(()=>{});
+}
 
 /* ---------- звук: плавные переходы ---------- */
 function fadeVolume(to,ms,cb){
@@ -434,10 +520,7 @@ function hideFreeze(){
   plFreeze.style.filter='blur(0)';
 }
 
-/* ---------- кнопка «Пропустить OP/ED» ----------
-   Таймер заливки идёт ПО ВРЕМЕНИ ВИДЕО. ДИАГНОСТИКА — console.log:
-   показ кнопки пишет параметры зоны, тик — раз в секунду heartbeat,
-   скрытие — причину */
+/* ---------- кнопка «Пропустить OP/ED» ---------- */
 const plAsk=document.createElement('div');
 plAsk.className='pl-ask';
 plAsk.innerHTML='<button class="ask-btn" data-ask="skip">'+
@@ -469,7 +552,7 @@ function askTick(){
   if(!plAsk.classList.contains('on')){askRaf=0;lastAskZone=null;return;}
   if(lastAskZone){
     const t=curPos();
-    const elapsed=t-askStartT; /* заливка по времени КОНТЕНТА */
+    const elapsed=t-askStartT;
     const now=performance.now();
     if(now-askHbAt>1000){
       askHbAt=now;
@@ -503,26 +586,28 @@ function skipZoneNow(zone){
   hideAsk('сработал автоскип ('+zone+')');
   if(zone==='op')seekTo(Math.max(0,s.op-SKIP_PAD),false);
   else if(isFinite(total)&&total)seekTo(total-1,false);
-  askDismissed=true;
+  askDone[zone]=true;
 }
 plAsk.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ask==='skip')skipZoneNow(lastAskZone||askZone);
-  else{askDismissed=true;hideAsk('крестик');}
+  else{askDone[lastAskZone||askZone]=true;hideAsk('крестик');}
 });
 
-function fileSrc(rel){return AGENT+'/api/media/file?p='+encodeURIComponent(rel);}
+function fileSrc(rel){return apiBase()+'/api/media/file?p='+encodeURIComponent(rel);}
 let sharpOn=load('medSharp',false);
 function streamSrc(rel,a,start){
-  return AGENT+'/api/media/stream?p='+encodeURIComponent(rel)+'&a='+a+'&s='+start+
+  return apiBase()+'/api/media/stream?p='+encodeURIComponent(rel)+'&a='+a+'&s='+start+
     (sharpOn?'&q=1':'');
 }
 function thumbSrc(rel,sec){
-  return AGENT+'/api/media/thumb?p='+encodeURIComponent(rel)+'&s='+Math.max(0,Math.floor(sec));
+  const step=5;
+  const snapped=Math.floor(Math.max(0,Number(sec)||0)/step)*step;
+  return apiBase()+'/api/media/thumb?p='+encodeURIComponent(rel)+'&s='+snapped;
 }
 function subSrc(rel,val){
-  if(val.startsWith('f:'))return AGENT+'/api/media/sub?p='+encodeURIComponent(rel)+'&f='+encodeURIComponent(val.slice(2));
-  return AGENT+'/api/media/sub?p='+encodeURIComponent(rel)+'&i='+val.slice(2);
+  if(val.startsWith('f:'))return apiBase()+'/api/media/sub?p='+encodeURIComponent(rel)+'&f='+encodeURIComponent(val.slice(2));
+  return apiBase()+'/api/media/sub?p='+encodeURIComponent(rel)+'&i='+val.slice(2);
 }
 
 function totalDur(){
@@ -684,6 +769,8 @@ setInterval(()=>{
 function openPlayer(i){
   if(!medFiles||!medFiles[i])return;
   epIdx=i;
+  plWasMedia=medPage.classList.contains('on');
+  medPage.classList.remove('on');
   plPage.classList.add('on');
   const bg=document.getElementById('bg');
   if(bg)bg.style.display='none';
@@ -694,7 +781,7 @@ async function loadEpisode(tryResume,showIntro){
   const rel=joinPath(medDir,medFiles[epIdx]);
   meta=null;curAudio=-1;baseOffset=0;streamMode=false;streamTotal=0;
   started=false;switching=false;
-  askZone=null;askDismissed=false;
+  askZone=null;askDone={op:false,ed:false};
   playStartT=null;askStartT=0;
   hideAsk('смена серии');
   clearTimeout(introTimer);
@@ -727,8 +814,9 @@ async function loadEpisode(tryResume,showIntro){
   }else{
     setSource(fileSrc(rel),resumeAt,true);
   }
+  triggerPrewarm(rel,10);
   try{
-    const r=await fetch(AGENT+'/api/media/meta?p='+encodeURIComponent(rel),{cache:'no-store'});
+    const r=await fetch(apiBase()+'/api/media/meta?p='+encodeURIComponent(rel),{cache:'no-store'});
     const d=await r.json();
     if(d.ok){
       meta=d;streamTotal=d.duration||0;
@@ -759,9 +847,6 @@ function opEdFromChapters(m){
 const keySkip=load('medSkip',{});
 const skipKey=()=>medDir||'(корень)';
 
-/* санитизация калибровок при загрузке: op<15 с — ошибочное нажатие
-   (O нажали слишком рано), ed ближе 30 с к op — тоже мусор.
-   Чистим локально и сразу отправляем очищенное на агент */
 (function sanitizeSkips(){
   let changed=false;
   for(const k in keySkip){
@@ -784,8 +869,7 @@ function skipFor(){
   const ch=(meta&&meta._oped)||null;
   const total=totalDur();
   if(!isFinite(total)||total<=0)
-    return {op:OP_LEN,ed:Infinity,calibrated:false};
-  /* валидация и тут: op годен только ≥ OP_MIN, ed только > op+ED_GAP */
+    return {op:OP_LEN,ed:Infinity,calibrated:false,opKnown:false};
   const op=(ch&&isFinite(ch.op)&&ch.op>=OP_MIN)?ch.op:
     (isFinite(f.op)&&f.op>=OP_MIN?f.op:
     (isFinite(d.op)&&d.op>=OP_MIN?d.op:OP_LEN));
@@ -796,7 +880,9 @@ function skipFor(){
   const calibrated=!!(ch&&(isFinite(ch.op)&&ch.op>=OP_MIN||isFinite(ch.ed)&&ch.ed>op+ED_GAP))||
     (isFinite(f.op)&&f.op>=OP_MIN)||(isFinite(f.ed)&&f.ed>op+ED_GAP)||
     (isFinite(d.op)&&d.op>=OP_MIN)||(isFinite(d.ed)&&d.ed>op+ED_GAP);
-  return {op:op,ed:ed,calibrated:calibrated};
+  const opKnown=!!((ch&&isFinite(ch.op)&&ch.op>=OP_MIN)||
+    (isFinite(f.op)&&f.op>=OP_MIN)||(isFinite(d.op)&&d.op>=OP_MIN));
+  return {op:op,ed:ed,calibrated:calibrated,opKnown:opKnown};
 }
 
 function markSkip(kind){
@@ -804,8 +890,6 @@ function markSkip(kind){
   const rec=keySkip[rel]||(keySkip[rel]={});
   rec[kind]=curPos();
   rec.ts=Date.now();
-  /* отсекаем ошибочные нажатия: op<15 с (O нажали в начале опенинга
-     вместо конца), ed ближе 30 с к op — не записываем вовсе */
   if(kind==='op'&&rec.op<OP_MIN){
     console.log('[ask] калибровка отклонена: op=%s < %s с — O нужно нажимать, КОГДА ОПЕНИНГ ЗАКОНЧИЛСЯ',fmtTime(rec.op),OP_MIN);
     delete rec[kind];delete rec.ts;
@@ -820,8 +904,6 @@ function markSkip(kind){
     setTimeout(()=>{$('#plTitleName').textContent=prettyName(medFiles[epIdx]||'');},3500);
     return;
   }
-  /* дефолт папки обновляется ПОСЛЕДНЕЙ калибровкой (а не первой) —
-     перекалибровал на одной серии, весь сезон подхватил */
   const dk=keySkip[skipKey()]||(keySkip[skipKey()]={});
   dk[kind]=rec[kind];
   dk.ts=rec.ts;
@@ -845,12 +927,10 @@ function skipOpEd(){
   else seekTo(s.ed);
 }
 
-/* зоны кнопки: OP — весь опенинг (t<op), ED — весь эндинг (t≥ed) */
 function askZoneFor(t,total){
   if(!isFinite(total)||total<=0)return null;
   const s=skipFor();
-  if(!s.calibrated)return null;
-  if(t<s.op)return 'op';
+  if(t<s.op)return (s.opKnown&&t>=s.op-OP_MAX)?'op':null;
   if(t>=s.ed&&t<total-1.2)return 'ed';
   return null;
 }
@@ -1002,14 +1082,11 @@ vid.addEventListener('timeupdate',()=>{
   $('#plTimeCur').textContent=fmtTime(t);
   const pct=total?Math.min(100,t/total*100):0;
   $('#plBarFill').style.width=pct+'%';$('#plKnob').style.left=pct+'%';
-  if(askDismissed){
-    hideAsk('после скипа/крестика');
-  }else{
-    const z=askZoneFor(t,total);
-    const stable=(playStartT!==null)&&(t-playStartT>STABILIZE);
-    if(z)showAsk(z);
-    else if(stable&&isFinite(total)&&total>0)hideAsk('вне зон OP/ED на t='+fmtTime(t));
-  }
+  const z=askZoneFor(t,total);
+  const stable=(playStartT!==null)&&(t-playStartT>STABILIZE);
+  if(z&&!askDone[z])showAsk(z);
+  else if(stable&&isFinite(total)&&total>0)
+    hideAsk(z?'зона '+z+' уже обработана':'вне зон OP/ED на t='+fmtTime(t));
   if(!switching&&total&&total-t<3)switching=true;
   if(Math.floor(t)%5===0)saveCurrent();
   updatePositionState(t,total);
@@ -1057,6 +1134,7 @@ plPause.addEventListener('click',e=>{
 function closePlayer(){
   saveCurrent();
   plPage.classList.remove('on');
+  if(plWasMedia)medPage.classList.add('on');
   vid.pause();
   plPause.classList.remove('on');
   hideAsk('закрытие плеера');
@@ -1087,7 +1165,6 @@ $('#plVol').addEventListener('input',e=>{
   vid.volume=wantVol;vid.muted=false;
 });
 $('#plFull').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen():plBox.requestFullscreen();});
-vid.addEventListener('dblclick',()=>{document.fullscreenElement?document.exitFullscreen():plBox.requestFullscreen();});
 $('#plClose').addEventListener('click',closePlayer);
 
 /* ================= ЧЁТКОСТЬ · СКОРОСТЬ · PiP · MEDIASESSION ================= */
@@ -1225,23 +1302,55 @@ function updatePositionState(t,total){
   });
 })();
 
-/* дорожка: превью от агента, без второго декодера */
+/* дорожка: превью от агента, без второго декодера.
+   v37.2: превью гасится, когда курсор не над полосой;
+   ожидание остановки + кэш готовых кадров в памяти */
 (function(){
   const bar=$('#plBar');
   const wrap=bar.closest('.pl-barwrap')||plBox;
   const pbox=document.createElement('div');
-  pbox.className='pl-preview';
+  pbox.className='pl-preview';pbox.id='plPreview';
   const pimg=document.createElement('img');
   pimg.alt='';
   const ptim=document.createElement('span');
   ptim.className='pt';ptim.textContent='0:00';
   pbox.appendChild(pimg);pbox.appendChild(ptim);
   wrap.appendChild(pbox);
-  pimg.addEventListener('error',()=>{pbox.style.display='none';});
-  let pWait=0;
+
+  const IDLE_MS=320;
+  const readyMap=new Map();
+  let idleTimer=null, activeKey='', inflightKey='', loaderImg=null;
+
+  const hidePreview=()=>{
+    clearTimeout(idleTimer);
+    activeKey='';
+    pbox.style.display='none';
+  };
   const ratio=e=>{
     const r=bar.getBoundingClientRect();
-    return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+    return Math.min(1,Math.max(0,(e.clientX-r.left)/Math.max(1,r.width)));
+  };
+  const fetchThumb=(key,url)=>{
+    if(inflightKey===key)return;
+    inflightKey=key;
+    const img=new Image();
+    loaderImg=img;
+    img.onload=()=>{
+      if(loaderImg===img)loaderImg=null;
+      if(inflightKey===key)inflightKey='';
+      if(img.naturalWidth>0){
+        readyMap.set(key,url);
+        if(activeKey===key){
+          pimg.src=url;
+          pimg.style.display='block';
+        }
+      }
+    };
+    img.onerror=()=>{
+      if(loaderImg===img)loaderImg=null;
+      if(inflightKey===key)inflightKey='';
+    };
+    img.src=url;
   };
   const place=e=>{
     const total=totalDur();if(!total||epIdx<0||!medFiles[epIdx])return;
@@ -1252,19 +1361,29 @@ function updatePositionState(t,total){
     let x=(r.left-wr.left)+rr*r.width;
     x=Math.max(w/2+4,Math.min(wr.width-w/2-4,x));
     pbox.style.left=x+'px';
+    pbox.style.display='block';
     ptim.textContent=fmtTime(t);
-    const now=performance.now();
-    if(now-pWait<250)return;
-    pWait=now;
-    const url=thumbSrc(joinPath(medDir,medFiles[epIdx]),t);
-    if(pimg.getAttribute('data-src')!==url){
-      pimg.dataset.src=url;
-      pimg.onload=()=>{pimg.style.display='block';pbox.style.display='block';};
-      pimg.src=url;
-    }else{
-      pbox.style.display='block';
+
+    const rel=joinPath(medDir,medFiles[epIdx]);
+    const snapped=Math.floor(Math.max(0,t)/5)*5;
+    const key=rel+'@'+snapped;
+    const url=thumbSrc(rel,t);
+    activeKey=key;
+
+    const cached=readyMap.get(key);
+    if(cached){
+      if(pimg.src!==cached)pimg.src=cached;
+      pimg.style.display='block';
+    }
+
+    clearTimeout(idleTimer);
+    if(!cached){
+      idleTimer=setTimeout(()=>{
+        if(activeKey===key&&!readyMap.has(key))fetchThumb(key,url);
+      },IDLE_MS);
     }
   };
+
   bar.addEventListener('pointermove',place);
   bar.addEventListener('pointerdown',e=>{
     if(e.button!==0||!totalDur())return;
@@ -1278,24 +1397,44 @@ function updatePositionState(t,total){
     const total=totalDur();if(!total)return;
     seekTo(ratio(e)*total);
   });
-  bar.addEventListener('pointercancel',()=>{barDrag=false;pbox.style.display='none';});
-  bar.addEventListener('pointerleave',()=>{pbox.style.display='none';});
+  bar.addEventListener('pointercancel',()=>{barDrag=false;hidePreview();});
+  bar.addEventListener('pointerleave',()=>{if(!barDrag)hidePreview();});
+  plBox.addEventListener('pointermove',e=>{
+    if(!bar.contains(e.target)&&!barDrag)hidePreview();
+  });
 })();
 
-vid.addEventListener('click',()=>vid.paused?vid.play():vid.pause());
+/* клик vs двойной клик: одиночный — пауза/плей с задержкой 220 мс,
+   двойной — отменяет отложенную паузу и переключает фуллскрин */
+let vidClickT=null;
+vid.addEventListener('click',()=>{
+  if(vidClickT){clearTimeout(vidClickT);vidClickT=null;return;}
+  vidClickT=setTimeout(()=>{
+    vidClickT=null;
+    vid.paused?vid.play():vid.pause();
+  },220);
+});
+vid.addEventListener('dblclick',()=>{
+  if(vidClickT){clearTimeout(vidClickT);vidClickT=null;}
+  document.fullscreenElement?document.exitFullscreen():plBox.requestFullscreen();
+});
 
-/* активность */
-let fsIdleT=null;
+/* активность: HUD прячется, когда идёт playback и курсора нет */
+let fsIdleT=null,cursorIn=true;
+function hudHide(){plBox.classList.add('fs-idle');}
 function wake(){
   plBox.classList.remove('fs-idle');
   clearTimeout(fsIdleT);
   fsIdleT=setTimeout(()=>{
-    if(document.fullscreenElement&&!vid.paused)plBox.classList.add('fs-idle');
-  },3000);
+    if(vid.paused)return;
+    if(document.fullscreenElement||!cursorIn)hudHide();
+  },2500);
 }
-plBox.addEventListener('mousemove',wake);
-plBox.addEventListener('mousedown',wake);
-plBox.addEventListener('touchstart',wake,{passive:true});
+plBox.addEventListener('pointermove',wake);
+plBox.addEventListener('pointerdown',wake);
+plBox.addEventListener('mouseenter',()=>{cursorIn=true;wake();});
+plBox.addEventListener('mouseleave',()=>{cursorIn=false;wake();});
+window.addEventListener('blur',()=>{if(document.fullscreenElement)hudHide();});
 document.addEventListener('fullscreenchange',()=>{
   if(document.fullscreenElement)wake();
   else plBox.classList.remove('fs-idle');
@@ -1306,9 +1445,8 @@ document.addEventListener('keydown',e=>{
  if(e.ctrlKey&&e.code==='KeyK'){e.preventDefault();openPal();return;}
   const tag=(e.target.tagName||'').toLowerCase();
   const inField=(tag==='input'||tag==='textarea'||tag==='select');
-  if(e.key>='1'&&e.key<='4'&&!inField&&!pal.classList.contains('on')){
+  if(e.key>='1'&&e.key<='4'&&!inField&&!pal.classList.contains('on')&&!plPage.classList.contains('on')){
     applyTheme(THEMES[+e.key-1]);
-    if(plPage.classList.contains('on'))return;
   }
   if(plPage.classList.contains('on')){
     if([' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();

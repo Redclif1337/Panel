@@ -1,39 +1,39 @@
-
-# TABLO agent v6.5
+# TABLO agent v6.6
 # Статика + метрики ПК + медиаплеер (SMTC) + громкость + медиатека (листинг NAS,
 # стриминг с Range, дорожки звука и субтитры через ffmpeg, ГЛАВЫ ФАЙЛА)
 # + «Чёткость» в стриме (&q=1: deband + шумоподавление + unsharp)
-# + кадры для превью бегунка (/api/media/thumb: один JPEG на секунду)
-# + ПРОГРЕСС ПРОСМОТРА НА АГЕНТЕ: /api/media/progress GET/POST,
-#   файл tablo_progress.json рядом с агентом (переживает чистку кэша,
-#   общий для всех браузеров и устройств в сети; запись защищена _ts)
-# + Enka.Network: сырой прокси с дисковым кэшем (профиль / локализация / дампы / ассеты)
-# + сохранённые сборки аккаунта Enka (config.local.json: handle + ключ)
-# + датасет персонажей.
-# v6.1: ffprobe запрашивает главы (-show_chapters), meta отдаёт их фронту —
-#       плеер находит OP/ED по названиям глав без ручной калибровки.
-# v6.2: q=1 в /api/media/stream → -vf deband,hqdn3d,unsharp;
-#       /api/media/thumb?p=..&s=<сек> → одиночный JPEG-кадр (превью бегунка).
-# v6.3: /api/media/progress — GET отдаёт state, POST пишет state
-#       (JSON с полем _ts; запись со старым _ts отклоняется).
-# v6.4: /api/gi/asset — иконки Genshin: оружие/персонаж по слагу (id в JSONах).
-# v6.5: иконки ТИПОВ оружия переехали в assets/img/type-*.png — отдаются
-#       статикой, агент за них больше не отвечает и сеть при старте не трогает.
-#       Кэш GI-иконок объединён с enka_cache — отдельной папки больше нет.
-import json, os, re, sys, time, shutil, threading, asyncio, datetime, subprocess, urllib.parse, urllib.request, urllib.error, traceback
-import psutil
+# + кадры для превью бегунка (/api/media/thumb: кэш, семафор, проверка JPEG, in-flight dedup)
+# + фоновый прогрев превью (/api/media/prewarm)
+# + ПРОГРЕСС ПРОСМОТРА НА АГЕНТЕ: /api/media/progress GET/POST
+# + Enka.Network / GI ассеты
+import argparse
+import asyncio
+import datetime
+import hashlib
+import json
 import mimetypes
-mimetypes.add_type('text/javascript; charset=utf-8', '.js')
-mimetypes.add_type('text/css; charset=utf-8', '.css')
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+import psutil
 
-PORT = 8787
+mimetypes.add_type("text/javascript; charset=utf-8", ".js")
+mimetypes.add_type("text/css; charset=utf-8", ".css")
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
+
 def _find_root():
-    """Корень проекта: ближайшая папка выше, где есть assets/.
-    Работает и для py/ в корне, и для assets/py/ — на будущее."""
     d = _HERE
     for _ in range(4):
         if os.path.isdir(os.path.join(d, "assets")):
@@ -44,36 +44,143 @@ def _find_root():
         d = parent
     return os.path.dirname(_HERE)
 
+
 ROOT = _find_root()
 DATA_DIR = os.path.join(ROOT, "assets", "data")
 os.makedirs(DATA_DIR, exist_ok=True)
 
 import enka_proxy
 
-# ---------- конфиг ----------
-CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
-CONFIG = {"uid": "737634719",
-          "media_root": r"\\Cerberus\home\Home\Download\Media\Home"}
-try:
-    with open(CONFIG_PATH, encoding="utf-8") as f:
-        CONFIG.update(json.load(f))
-except Exception:
-    pass
-GENSHIN_UID = CONFIG.get("uid") or "737634719"
-MEDIA_ROOT = CONFIG.get("media_root") or r"\\Cerberus\home\Home\Download\Media\Home"
+# ---------- конфиг: config.json → переменные окружения → аргументы CLI ----------
+CONFIG_PATH = os.path.join(_HERE, "config.json")
+
+DEFAULTS = {
+    "port": 8787,
+    "uid": "",
+    "media_root": "",
+    "ffmpeg": "",
+    "ffprobe": "",
+    "tools_dir": "",
+    "thumb_cache_dir": "",
+    "thumb_concurrency": 2,
+    "thumb_timeout": 15,
+    "thumb_queue_timeout": 6,
+    "thumb_width": 352,
+    "thumb_quality": 5,
+    "thumb_max_age": 86400,
+    "prewarm_step": 5,
+}
+
+_ENV_KEYS = (
+    ("port", "TABLO_PORT"),
+    ("uid", "TABLO_UID"),
+    ("media_root", "TABLO_MEDIA_ROOT"),
+    ("ffmpeg", "TABLO_FFMPEG"),
+    ("ffprobe", "TABLO_FFPROBE"),
+    ("tools_dir", "TABLO_TOOLS_DIR"),
+    ("thumb_cache_dir", "TABLO_THUMB_CACHE_DIR"),
+    ("thumb_concurrency", "TABLO_THUMB_CONCURRENCY"),
+    ("thumb_timeout", "TABLO_THUMB_TIMEOUT"),
+    ("thumb_queue_timeout", "TABLO_THUMB_QUEUE_TIMEOUT"),
+    ("thumb_width", "TABLO_THUMB_WIDTH"),
+    ("thumb_quality", "TABLO_THUMB_QUALITY"),
+    ("thumb_max_age", "TABLO_THUMB_MAX_AGE"),
+    ("prewarm_step", "TABLO_PREWARM_STEP"),
+)
+
+
+def _coerce_cfg_value(key, val):
+    if key in ("port", "thumb_concurrency", "thumb_width", "thumb_quality", "thumb_max_age", "prewarm_step"):
+        return int(val)
+    if key in ("thumb_timeout", "thumb_queue_timeout"):
+        return float(val)
+    return val
+
+
+def _load_config():
+    cfg = dict(DEFAULTS)
+    try:
+        with open(CONFIG_PATH, encoding="utf-8") as f:
+            raw = json.load(f)
+            for k, v in raw.items():
+                if k in cfg and v not in (None, ""):
+                    try:
+                        cfg[k] = _coerce_cfg_value(k, v)
+                    except Exception:
+                        pass
+    except FileNotFoundError:
+        try:
+            with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, ensure_ascii=False, indent=2)
+            sys.stdout.write("[config] создан шаблон %s\n" % CONFIG_PATH)
+            sys.stdout.flush()
+        except Exception:
+            pass
+    except Exception as e:
+        sys.stdout.write("[config] %s не читается (%s) — беру значения по умолчанию\n" % (CONFIG_PATH, e))
+        sys.stdout.flush()
+
+    for key, env in _ENV_KEYS:
+        v = os.environ.get(env)
+        if v not in (None, ""):
+            try:
+                cfg[key] = _coerce_cfg_value(key, v)
+            except Exception:
+                pass
+
+    ap = argparse.ArgumentParser(description="TABLO agent")
+    ap.add_argument("--port", type=int)
+    ap.add_argument("--uid")
+    ap.add_argument("--media-root")
+    ap.add_argument("--ffmpeg")
+    ap.add_argument("--ffprobe")
+    ap.add_argument("--tools-dir")
+    ap.add_argument("--thumb-cache-dir")
+    ap.add_argument("--thumb-concurrency", type=int)
+    ap.add_argument("--thumb-timeout", type=float)
+    ap.add_argument("--thumb-queue-timeout", type=float)
+    ap.add_argument("--thumb-width", type=int)
+    ap.add_argument("--thumb-quality", type=int)
+    ap.add_argument("--thumb-max-age", type=int)
+    ap.add_argument("--prewarm-step", type=int)
+    args, _ = ap.parse_known_args()
+    for key in DEFAULTS:
+        v = getattr(args, key, None)
+        if v is not None:
+            cfg[key] = v
+
+    cfg["thumb_concurrency"] = max(1, int(cfg["thumb_concurrency"]))
+    cfg["thumb_timeout"] = max(1.0, float(cfg["thumb_timeout"]))
+    cfg["thumb_queue_timeout"] = max(0.5, float(cfg["thumb_queue_timeout"]))
+    cfg["thumb_width"] = max(64, int(cfg["thumb_width"]))
+    cfg["thumb_quality"] = min(31, max(1, int(cfg["thumb_quality"])))
+    cfg["thumb_max_age"] = max(0, int(cfg["thumb_max_age"]))
+    cfg["prewarm_step"] = max(1, int(cfg["prewarm_step"]))
+    return cfg
+
+
+CFG = _load_config()
+PORT = CFG["port"]
+GENSHIN_UID = CFG["uid"]
+MEDIA_ROOT = CFG["media_root"]
+
 
 def _find_tool(cfg_path, name):
-    """Путь из конфига проверяем на существование, иначе ищем в PATH и рядом."""
     cands = []
     if cfg_path:
         cands.append(cfg_path)
+    if CFG.get("tools_dir"):
+        cands.append(os.path.join(CFG["tools_dir"], name + ".exe"))
     found = shutil.which(name)
     if found:
         cands.append(found)
-    for d in (r"C:\ffmpeg\bin",
-              r"C:\Program Files\ffmpeg\bin",
-              os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Links")):
-        cands.append(os.path.join(d, name + ".exe"))
+    for env_dir in (
+        os.environ.get("FFMPEG_BIN", ""),
+        os.path.join(os.environ.get("ProgramFiles", ""), "ffmpeg", "bin"),
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links"),
+    ):
+        if env_dir:
+            cands.append(os.path.join(env_dir, name + ".exe"))
     for c in cands:
         if c and os.path.isfile(c):
             return c
@@ -82,29 +189,36 @@ def _find_tool(cfg_path, name):
             return os.path.join(os.path.dirname(c), name + ".exe")
     return ""
 
-FFMPEG = _find_tool(CONFIG.get("ffmpeg"), "ffmpeg")
-FFPROBE = _find_tool(CONFIG.get("ffprobe"), "ffprobe")
+
+FFMPEG = _find_tool(CFG.get("ffmpeg"), "ffmpeg")
+FFPROBE = _find_tool(CFG.get("ffprobe"), "ffprobe")
 
 CHAR_CACHE = os.path.join(DATA_DIR, "genshin_characters.json")
+THUMB_CACHE_DIR = CFG["thumb_cache_dir"] or os.path.join(DATA_DIR, "thumb_cache")
+os.makedirs(THUMB_CACHE_DIR, exist_ok=True)
+_thumb_sem = threading.BoundedSemaphore(CFG["thumb_concurrency"])
+_thumb_inflight = {}
+_thumb_inflight_lock = threading.Lock()
+_prewarm_seen = set()
+_prewarm_lock = threading.Lock()
 
-# ---------- иконки Genshin (v6.4) ----------
-# Кэш: assets/data/enka_cache — ОБЩИЙ с Enka-прокси (иконки персонажей img_*,
-# профили profile_*, локаль loc_*). GI-иконки пишутся рядом: слаги вроде
-# amos-bow.png и UI_*-имена — префиксов у прокси и GI не совпадают, конфликтов нет.
-# Цепочка: кэш → genshin.dev → genshin.jmp.blue → Enka и зеркала для UI_*-имен.
-# Первый успех сохраняется на диск.
+# ---------- иконки Genshin ----------
 GI_DIR = os.path.join(DATA_DIR, "enka_cache")
 os.makedirs(GI_DIR, exist_ok=True)
-GI_UA = "TABLO-agent/6.5"
+GI_UA = "TABLO-agent/6.6"
 GI_MIRROR = ["https://api.genshin.dev", "https://genshin.jmp.blue"]
 GI_ENKA = ["https://enka.network/ui", "https://enka.moe/ui"]
-GI_EXTRA_UI = [("https://static.nanoka.cc/gi/UI", ".webp"),
-               ("https://gi.yatta.moe/assets/UI", ".webp")]
+GI_EXTRA_UI = [
+    ("https://static.nanoka.cc/gi/UI", ".webp"),
+    ("https://gi.yatta.moe/assets/UI", ".webp"),
+]
+
 
 def _gi_http(url):
     req = urllib.request.Request(url, headers={"User-Agent": GI_UA})
     with urllib.request.urlopen(req, timeout=15) as r:
         return r.read(), (r.headers.get("Content-Type") or "image/png")
+
 
 def _gi_cached(name):
     for ext in ("png", "webp", "jpg", "jpeg"):
@@ -114,9 +228,8 @@ def _gi_cached(name):
                 return f.read(), ext
     return None, None
 
+
 def _gi_save(name, data):
-    """Сохраняет только настоящие картинки (проверка по магическим байтам).
-    Возвращает mime или '', если ответ не картинка (html-заглушка CDN)."""
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         ext, mime = "png", "image/png"
     elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
@@ -129,17 +242,14 @@ def _gi_save(name, data):
         f.write(data)
     return mime
 
+
 def gi_asset(name, kind, icon):
-    """Возвращает (data, mime) или (None, причина).
-    kind: weapon | character. icon: icon | gacha-splash | side | ..."""
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,120}", name or ""):
         return None, "bad name"
     data, ext = _gi_cached(name)
     if data:
-        return data, {"png": "image/png", "webp": "image/webp",
-                      "jpg": "image/jpeg", "jpeg": "image/jpeg"}[ext]
-    seg = icon if icon in ("icon", "gacha-splash", "gacha-card",
-                           "namecard", "side", "crop-gacha") else "icon"
+        return data, {"png": "image/png", "webp": "image/webp", "jpg": "image/jpeg", "jpeg": "image/jpeg"}[ext]
+    seg = icon if icon in ("icon", "gacha-splash", "gacha-card", "namecard", "side", "crop-gacha") else "icon"
     urls = []
     if name.startswith("UI_"):
         for base in GI_ENKA:
@@ -160,14 +270,13 @@ def gi_asset(name, kind, icon):
             return data, mime
     return None, "нет в кэше, genshin.dev и на зеркалах"
 
-# ---------- прогресс просмотра (общий на агенте) ----------
-# tablo_progress.json лежит рядом с агентом: переживает чистку кэша
-# браузера и один на всю сеть. Клиент шлёт state целиком с _ts;
-# запись со СТАРЫМ _ts отклоняется (гонка двух устройств не рвёт файл).
-PROGRESS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tablo_progress.json")
+
+# ---------- прогресс просмотра ----------
+PROGRESS_PATH = os.path.join(_HERE, "tablo_progress.json")
 _prog_lock = threading.Lock()
 _prog_cache = None
 _prog_ts = 0
+
 
 def progress_load():
     global _prog_cache
@@ -180,6 +289,7 @@ def progress_load():
                 _prog_cache = {}
         return dict(_prog_cache)
 
+
 def progress_save(state):
     global _prog_cache, _prog_ts
     ts = 0
@@ -189,7 +299,7 @@ def progress_save(state):
         ts = 0
     with _prog_lock:
         if ts and _prog_ts and ts < _prog_ts:
-            return False  # устаревшая запись — отклоняем
+            return False
         _prog_cache = state
         _prog_ts = ts
         tmp = PROGRESS_PATH + ".tmp"
@@ -202,15 +312,20 @@ def progress_save(state):
             sys.stdout.flush()
     return True
 
+
 # ---------- медиатека ----------
 VIDEO_EXT = {".mp4", ".mkv", ".avi", ".webm", ".mov", ".m4v", ".ts", ".wmv", ".flv"}
 SUB_EXT = {".srt", ".ass", ".vtt", ".ssa", ".sub"}
 COVER_CODECS = {"mjpeg", "png", "bmp", "gif"}
 
+
 def _nat_key(s):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", s)]
 
+
 def safe_media_path(rel):
+    if not MEDIA_ROOT:
+        return None
     rel = (rel or "").replace("/", os.sep).strip().strip(os.sep)
     try:
         real = os.path.realpath(os.path.join(MEDIA_ROOT, rel))
@@ -221,17 +336,22 @@ def safe_media_path(rel):
         return real
     return None
 
+
 def _ctype(name):
     e = os.path.splitext(name)[1].lower()
-    return {".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm",
-            ".mkv": "video/x-matroska", ".avi": "video/x-msvideo",
-            ".mov": "video/quicktime", ".ts": "video/mp2t",
-            ".wmv": "video/x-ms-wmv"}.get(e, "application/octet-stream")
+    return {
+        ".mp4": "video/mp4",
+        ".m4v": "video/mp4",
+        ".webm": "video/webm",
+        ".mkv": "video/x-matroska",
+        ".avi": "video/x-msvideo",
+        ".mov": "video/quicktime",
+        ".ts": "video/mp2t",
+        ".wmv": "video/x-ms-wmv",
+    }.get(e, "application/octet-stream")
+
 
 def _ffprobe(real):
-    r"""ffprobe всегда получает СЫРОЙ путь.
-    file:// добавляем только для локальных дисков: Path.as_uri() на UNC-путях
-    (\\server\share) выдаёт file://server/share — ffprobe на этом падает."""
     if not FFPROBE:
         return None
     if not os.path.isfile(real):
@@ -242,6 +362,7 @@ def _ffprobe(real):
     if not real.startswith("\\\\"):
         try:
             from pathlib import Path
+
             targets.append(Path(real).as_uri())
         except Exception:
             pass
@@ -249,9 +370,10 @@ def _ffprobe(real):
     for target in targets:
         try:
             out = subprocess.run(
-                [FFPROBE, "-v", "error", "-print_format", "json",
-                 "-show_streams", "-show_format", "-show_chapters", target],
-                capture_output=True, timeout=30)
+                [FFPROBE, "-v", "error", "-print_format", "json", "-show_streams", "-show_format", "-show_chapters", target],
+                capture_output=True,
+                timeout=30,
+            )
             if out.returncode == 0 and out.stdout:
                 try:
                     return json.loads(out.stdout.decode("utf-8", "replace"))
@@ -269,8 +391,10 @@ def _ffprobe(real):
     sys.stdout.flush()
     return None
 
+
 _meta_cache = {}
 _META_TTL = 60.0
+
 
 def media_meta(real):
     mtime = 0
@@ -284,8 +408,7 @@ def media_meta(real):
         return hit[1]
     d = _ffprobe(real)
     if d is None:
-        return {"ok": False,
-                "err": "ffprobe не смог прочитать файл — точная причина в консоли агента"}
+        return {"ok": False, "err": "ffprobe не смог прочитать файл — точная причина в консоли агента"}
     streams = d.get("streams") or []
     fmt = d.get("format") or {}
     audio, subs = [], []
@@ -300,19 +423,24 @@ def media_meta(real):
         if ct == "audio":
             if a_audio < 0:
                 a_audio = idx
-            audio.append({"index": len(audio), "stream": idx,
-                          "lang": tags.get("language") or "und",
-                          "title": tags.get("title") or "",
-                          "codec": st.get("codec_name") or "",
-                          "channels": st.get("channels") or 0})
+            audio.append({
+                "index": len(audio),
+                "stream": idx,
+                "lang": tags.get("language") or "und",
+                "title": tags.get("title") or "",
+                "codec": st.get("codec_name") or "",
+                "channels": st.get("channels") or 0,
+            })
         elif ct == "subtitle":
-            subs.append({"index": len(subs), "stream": idx,
-                         "lang": tags.get("language") or "und",
-                         "title": tags.get("title") or "",
-                         "codec": st.get("codec_name") or ""})
+            subs.append({
+                "index": len(subs),
+                "stream": idx,
+                "lang": tags.get("language") or "und",
+                "title": tags.get("title") or "",
+                "codec": st.get("codec_name") or "",
+            })
         elif ct == "video" and vindex < 0:
-            if disp.get("attached_pic") == 1 or \
-               (st.get("codec_name") or "").lower() in COVER_CODECS:
+            if disp.get("attached_pic") == 1 or (st.get("codec_name") or "").lower() in COVER_CODECS:
                 continue
             vindex = idx
             vcodec = st.get("codec_name") or ""
@@ -338,31 +466,43 @@ def media_meta(real):
             ce = float(ch.get("end_time") or 0)
         except (TypeError, ValueError):
             cs = ce = 0.0
-        chapters.append({"title": tags.get("title") or ch.get("title") or "",
-                         "start": cs, "end": ce})
-    out = {"ok": vindex >= 0, "err": None if vindex >= 0 else "видеотрек не найден",
-           "duration": float(fmt.get("duration") or 0),
-           "vindex": vindex, "vcodec": vcodec, "vpix": vpix,
-           "audio_stream": a_audio, "audio": audio, "subs": subs,
-           "srt": sorted(ext_subs), "ffmpeg": bool(FFMPEG), "chapters": chapters}
+        chapters.append({"title": tags.get("title") or ch.get("title") or "", "start": cs, "end": ce})
+    out = {
+        "ok": vindex >= 0,
+        "err": None if vindex >= 0 else "видеотрек не найден",
+        "duration": float(fmt.get("duration") or 0),
+        "vindex": vindex,
+        "vcodec": vcodec,
+        "vpix": vpix,
+        "audio_stream": a_audio,
+        "audio": audio,
+        "subs": subs,
+        "srt": sorted(ext_subs),
+        "ffmpeg": bool(FFMPEG),
+        "chapters": chapters,
+    }
     _meta_cache[key] = (time.time(), out)
     return out
+
 
 # ---------- громкость (pycaw) ----------
 VOL_OK = False
 vol_err = ""
 try:
     import comtypes
+
     try:
         from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
     except ImportError:
         from pycaw.api.endpointvolume import IAudioEndpointVolume
     from comtypes import CLSCTX_ALL
+
     VOL_OK = True
 except Exception as e:
     vol_err = str(e)
 
 _vol_cache = {}
+
 
 def _make_volume_interface():
     dev = AudioUtilities.GetSpeakers()
@@ -371,6 +511,7 @@ def _make_volume_interface():
     ifc = dev.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
     return ifc.QueryInterface(IAudioEndpointVolume)
 
+
 def get_vol():
     tid = threading.get_ident()
     if tid not in _vol_cache:
@@ -378,17 +519,21 @@ def get_vol():
         _vol_cache[tid] = _make_volume_interface()
     return _vol_cache[tid]
 
+
 def vol_get():
     try:
         return round(get_vol().GetMasterVolumeLevelScalar() * 100)
     except Exception as e:
         raise RuntimeError(str(e))
 
+
 def vol_set(v):
     get_vol().SetMasterVolumeLevelScalar(min(max(int(v), 0), 100) / 100.0, None)
 
+
 def vol_mute():
     get_vol().SetMute(not get_vol().GetMute(), None)
+
 
 def volume_safe():
     if not VOL_OK:
@@ -398,23 +543,36 @@ def volume_safe():
     except Exception as e:
         return {"err": str(e)}
 
+
 # ---------- медиаплеер (SMTC) ----------
 wmc = None
 BACKEND = None
 try:
     import winsdk.windows.media.control as wmc  # type: ignore  # noqa
+
     BACKEND = "winsdk"
 except ImportError:
     try:
         import winrt.windows.media.control as wmc  # noqa
+
         BACKEND = "winrt"
     except ImportError:
         pass
 MEDIA_OK = wmc is not None
 
-media = {"available": MEDIA_OK, "session": False, "title": "", "artist": "",
-         "pos": 0.0, "dur": 0.0, "playing": False, "volume": None, "why": ""}
+media = {
+    "available": MEDIA_OK,
+    "session": False,
+    "title": "",
+    "artist": "",
+    "pos": 0.0,
+    "dur": 0.0,
+    "playing": False,
+    "volume": None,
+    "why": "",
+}
 _media_lock = threading.Lock()
+
 
 def _sec(x):
     try:
@@ -422,12 +580,15 @@ def _sec(x):
     except Exception:
         return 0.0
 
+
 async def _smtc_manager():
     return await wmc.GlobalSystemMediaTransportControlsSessionManager.request_async()
+
 
 def _pick_best(sessions):
     playing = [s for s in sessions if s.get_playback_info().playback_status == 4]
     return (playing or sessions)[0] if sessions else None
+
 
 async def media_poll_loop():
     try:
@@ -452,13 +613,16 @@ async def media_poll_loop():
             else:
                 with _media_lock:
                     media["session"] = False
-                    media["title"] = ""; media["artist"] = ""
+                    media["title"] = ""
+                    media["artist"] = ""
         except Exception as e:
             media["why"] = str(e)
         await asyncio.sleep(1)
 
+
 def media_thread():
-    if not MEDIA_OK: return
+    if not MEDIA_OK:
+        return
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     try:
@@ -466,35 +630,47 @@ def media_thread():
     except Exception as e:
         media["why"] = str(e)
 
+
 threading.Thread(target=media_thread, daemon=True).start()
+
 
 async def _media_cmd(action):
     mgr = await _smtc_manager()
     s = _pick_best(list(mgr.get_sessions()))
-    if not s: return False
-    if action == "play_pause": await s.try_toggle_playback_pause_async()
-    elif action == "next": await s.try_skip_next_async()
-    elif action == "prev": await s.try_skip_previous_async()
+    if not s:
+        return False
+    if action == "play_pause":
+        await s.try_toggle_playback_pause_async()
+    elif action == "next":
+        await s.try_skip_next_async()
+    elif action == "prev":
+        await s.try_skip_previous_async()
     return True
+
 
 # ---------- датасет персонажей ----------
 def chars_sync():
     try:
-        req = urllib.request.Request("https://genshin.dev/api/characters",
-                                     headers={"User-Agent": "TABLO-agent/6.0"})
+        req = urllib.request.Request("https://genshin.dev/api/characters", headers={"User-Agent": GI_UA})
         with urllib.request.urlopen(req, timeout=20) as r:
             slugs = json.loads(r.read().decode("utf-8"))
         out = []
         for s in slugs:
             time.sleep(0.25)
             try:
-                req2 = urllib.request.Request("https://genshin.dev/api/characters/%s" % s,
-                                              headers={"User-Agent": "TABLO-agent/6.0"})
+                req2 = urllib.request.Request(
+                    "https://genshin.dev/api/characters/%s" % s, headers={"User-Agent": GI_UA}
+                )
                 with urllib.request.urlopen(req2, timeout=15) as r2:
                     d = json.loads(r2.read().decode("utf-8"))
-                out.append({"id": s, "name": d.get("name", s), "element": d.get("element", ""),
-                            "rarity": d.get("rarity", 0), "description": d.get("description", ""),
-                            "ascension": d.get("ascension_materials") or d.get("ascensions") or []})
+                out.append({
+                    "id": s,
+                    "name": d.get("name", s),
+                    "element": d.get("element", ""),
+                    "rarity": d.get("rarity", 0),
+                    "description": d.get("description", ""),
+                    "ascension": d.get("ascension_materials") or d.get("ascensions") or [],
+                })
             except Exception:
                 out.append({"id": s, "name": s, "element": "", "rarity": 0})
         with open(CHAR_CACHE, "w", encoding="utf-8") as f:
@@ -503,6 +679,7 @@ def chars_sync():
     except Exception as e:
         return {"ok": False, "err": "Скачивание не удалось: %s" % e}
 
+
 def chars_cached():
     try:
         with open(CHAR_CACHE, encoding="utf-8") as f:
@@ -510,8 +687,110 @@ def chars_cached():
     except Exception:
         return []
 
+
+# ---------- фоновый прогрев превью ----------
+def _thumb_cache_path_for(real, sec_int):
+    mtime = 0
+    try:
+        mtime = os.path.getmtime(real)
+    except Exception:
+        pass
+    payload = "%s|%s|%d|%d|%d" % (real, mtime, sec_int, CFG["thumb_width"], CFG["thumb_quality"])
+    key = hashlib.sha256(payload.encode("utf-8", "replace")).hexdigest()
+    return os.path.join(THUMB_CACHE_DIR, key + ".jpg")
+
+
+def _prewarm_worker(real, step):
+    try:
+        meta = media_meta(real)
+        dur = float(meta.get("duration") or 0)
+        if dur <= 0:
+            return
+        step = max(1, int(step))
+        targets = [s for s in range(0, int(dur), step) if not os.path.isfile(_thumb_cache_path_for(real, s))]
+        if not targets:
+            return
+        sys.stdout.write("[prewarm] старт %s (%d кадров, шаг %ds)\n" % (os.path.basename(real), len(targets), step))
+        sys.stdout.flush()
+        scale = "scale=%d:-2" % CFG["thumb_width"]
+        for s in targets:
+            out_path = _thumb_cache_path_for(real, s)
+            if os.path.isfile(out_path):
+                continue
+            with _thumb_sem:
+                if os.path.isfile(out_path):
+                    continue
+                cmd = [
+                    FFMPEG,
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-nostdin",
+                    "-ss",
+                    "%d" % s,
+                    "-i",
+                    real,
+                    "-frames:v",
+                    "1",
+                    "-vf",
+                    scale,
+                    "-q:v",
+                    str(CFG["thumb_quality"]),
+                    "-f",
+                    "mjpeg",
+                    "pipe:1",
+                ]
+                proc = subprocess.Popen(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    stdin=subprocess.DEVNULL,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                try:
+                    out, _ = proc.communicate(timeout=CFG["thumb_timeout"])
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.communicate()
+                    continue
+                if proc.returncode == 0 and out and out[:2] == b"\xff\xd8":
+                    tmp_path = out_path + ".%d.tmp" % threading.get_ident()
+                    try:
+                        with open(tmp_path, "wb") as f:
+                            f.write(out)
+                        os.replace(tmp_path, out_path)
+                    except Exception:
+                        try:
+                            if os.path.exists(tmp_path):
+                                os.remove(tmp_path)
+                        except Exception:
+                            pass
+            time.sleep(0.05)
+        sys.stdout.write("[prewarm] готово %s\n" % os.path.basename(real))
+        sys.stdout.flush()
+    except Exception as e:
+        sys.stdout.write("[prewarm] ошибка %s: %s\n" % (os.path.basename(real), e))
+        sys.stdout.flush()
+    finally:
+        with _prewarm_lock:
+            _prewarm_seen.discard(real)
+
+
+def schedule_prewarm(real, step=None):
+    if not FFMPEG or not real or not os.path.isfile(real):
+        return False
+    step_val = max(1, int(step or CFG["prewarm_step"]))
+    with _prewarm_lock:
+        if real in _prewarm_seen:
+            return False
+        _prewarm_seen.add(real)
+    threading.Thread(target=_prewarm_worker, args=(real, step_val), daemon=True).start()
+    return True
+
+
 # ---------- HTTP ----------
 _last_net = [time.time(), None]
+
 
 def _pump_stderr(pipe, tag):
     try:
@@ -529,6 +808,7 @@ def _pump_stderr(pipe, tag):
         except Exception:
             pass
 
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=ROOT, **kw)
@@ -545,8 +825,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
 
     def log_message(self, fmt, *args):
-        sys.stdout.write("[%s] %s\n" % (datetime.datetime.now().strftime("%H:%M:%S"),
-                                        fmt % args))
+        sys.stdout.write("[%s] %s\n" % (datetime.datetime.now().strftime("%H:%M:%S"), fmt % args))
 
     def _json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -643,23 +922,34 @@ class Handler(SimpleHTTPRequestHandler):
                 cmd += ["-an"]
             if sharp:
                 cmd += ["-vf", "deband,hqdn3d=2:1:4:3,unsharp=5:5:0.8:5:5:0.0"]
-            cmd += ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
-                    "-crf", "23", "-g", "30", "-bf", "0", "-pix_fmt", "yuv420p"]
+            cmd += [
+                "-c:v",
+                "libx264",
+                "-preset",
+                "ultrafast",
+                "-tune",
+                "zerolatency",
+                "-crf",
+                "23",
+                "-g",
+                "30",
+                "-bf",
+                "0",
+                "-pix_fmt",
+                "yuv420p",
+            ]
             if has_audio:
                 cmd += ["-c:a", "aac", "-b:a", "192k", "-ac", "2"]
-            cmd += ["-movflags", "frag_keyframe+empty_moov+default_base_moof",
-                    "-f", "mp4", "pipe:1"]
+            cmd += ["-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1"]
             sys.stdout.write("[ffmpeg/stream] CMD: %s\n" % " ".join(cmd))
             sys.stdout.flush()
             try:
-                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
-                                        stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
             except Exception as e:
                 sys.stdout.write("[ffmpeg/stream] запуск не удался: %s\n" % e)
                 sys.stdout.flush()
                 return
-            threading.Thread(target=_pump_stderr, args=(proc.stderr, "stream"),
-                             daemon=True).start()
+            threading.Thread(target=_pump_stderr, args=(proc.stderr, "stream"), daemon=True).start()
             try:
                 while True:
                     chunk = proc.stdout.read(262144)
@@ -699,12 +989,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             try:
-                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
-                                        stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
             except Exception:
                 return
-            threading.Thread(target=_pump_stderr, args=(proc.stderr, "sub"),
-                             daemon=True).start()
+            threading.Thread(target=_pump_stderr, args=(proc.stderr, "sub"), daemon=True).start()
             try:
                 while True:
                     chunk = proc.stdout.read(65536)
@@ -723,38 +1011,118 @@ class Handler(SimpleHTTPRequestHandler):
             sys.stdout.write(traceback.format_exc())
             sys.stdout.flush()
 
-    def _serve_thumb(self, real, sec):
+    def _thumb_cache_path(self, real, sec_int):
+        return _thumb_cache_path_for(real, sec_int)
+
+    def _run_ffmpeg_thumb(self, real, ss, accurate=True):
+        scale = "scale=%d:-2" % CFG["thumb_width"]
+        cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-nostdin"]
+        if accurate:
+            cmd += ["-ss", "%.2f" % ss, "-i", real]
+        else:
+            cmd += ["-i", real, "-ss", "%.2f" % ss]
+        cmd += ["-frames:v", "1", "-vf", scale, "-q:v", str(CFG["thumb_quality"]), "-f", "mjpeg", "pipe:1"]
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            stdin=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
         try:
-            if not FFMPEG:
-                return self._json({"ok": False, "err": "ffmpeg не найден"}, code=500)
-            self.send_response(200)
-            self.send_header("Content-Type", "image/jpeg")
-            self.send_header("Cache-Control", "max-age=86400")
-            self.end_headers()
-            cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-nostdin",
-                   "-ss", "%.2f" % max(0.0, float(sec)), "-i", real,
-                   "-frames:v", "1", "-vf", "scale=352:-2",
-                   "-q:v", "5", "-f", "mjpeg", "pipe:1"]
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
-                                    stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
-                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            out, err = proc.communicate(timeout=CFG["thumb_timeout"])
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            return None, "timeout"
+        if proc.returncode != 0 or not out or out[:2] != b"\xff\xd8":
+            return None, (err.decode("utf-8", "replace") or "empty jpeg").strip()
+        return out, ""
+
+    def _send_jpeg(self, data):
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Cache-Control", "max-age=%d" % CFG["thumb_max_age"])
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass
+
+    def _serve_thumb(self, real, sec):
+        if not FFMPEG:
+            return self._json({"ok": False, "err": "ffmpeg не найден"}, code=500)
+        sec_f = max(0.0, float(sec))
+        sec_int = int(sec_f)
+        cache_path = self._thumb_cache_path(real, sec_int)
+
+        if os.path.isfile(cache_path):
             try:
-                while True:
-                    chunk = proc.stdout.read(65536)
-                    if not chunk:
-                        break
-                    self.wfile.write(chunk)
-            except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+                with open(cache_path, "rb") as f:
+                    data = f.read()
+                if data[:2] == b"\xff\xd8":
+                    return self._send_jpeg(data)
+            except Exception:
                 pass
-            finally:
+
+        with _thumb_inflight_lock:
+            ev = _thumb_inflight.get(cache_path)
+            owner = ev is None
+            if owner:
+                ev = threading.Event()
+                _thumb_inflight[cache_path] = ev
+
+        if not owner:
+            ev.wait(timeout=CFG["thumb_timeout"] + CFG["thumb_queue_timeout"])
+            if os.path.isfile(cache_path):
                 try:
-                    proc.kill()
+                    with open(cache_path, "rb") as f:
+                        data = f.read()
+                    if data[:2] == b"\xff\xd8":
+                        return self._send_jpeg(data)
                 except Exception:
                     pass
+            return self._json({"ok": False, "err": "thumb inflight timeout"}, code=503)
+
+        acquired = False
+        try:
+            acquired = _thumb_sem.acquire(timeout=CFG["thumb_queue_timeout"])
+            if not acquired:
+                return self._json({"ok": False, "err": "thumb queue busy"}, code=503)
+
+            data, err = self._run_ffmpeg_thumb(real, sec_f, accurate=True)
+            if data is None and err != "timeout" and sec_f > 2.0:
+                data, err = self._run_ffmpeg_thumb(real, max(0.0, sec_f - 2.0), accurate=False)
+            if data is None:
+                sys.stdout.write("[ffmpeg/thumb] %s @%.2fs: %s\n" % (real, sec_f, err))
+                sys.stdout.flush()
+                return self._json({"ok": False, "err": "no frame"}, code=404)
+
+            tmp_path = cache_path + ".%d.tmp" % threading.get_ident()
+            try:
+                with open(tmp_path, "wb") as f:
+                    f.write(data)
+                os.replace(tmp_path, cache_path)
+            except Exception:
+                try:
+                    if os.path.exists(tmp_path):
+                        os.remove(tmp_path)
+                except Exception:
+                    pass
+            return self._send_jpeg(data)
         except Exception:
             sys.stdout.write("[ffmpeg/thumb] ИСКЛЮЧЕНИЕ:\n")
             sys.stdout.write(traceback.format_exc())
             sys.stdout.flush()
+            return self._json({"ok": False, "err": "internal"}, code=500)
+        finally:
+            if acquired:
+                _thumb_sem.release()
+            with _thumb_inflight_lock:
+                if _thumb_inflight.get(cache_path) is ev:
+                    _thumb_inflight.pop(cache_path, None)
+            ev.set()
 
     def do_GET(self):
         try:
@@ -768,16 +1136,21 @@ class Handler(SimpleHTTPRequestHandler):
                     net = 0.0
                 else:
                     dt = now - _last_net[0]
-                    net = 0.0 if dt <= 0 else \
-                        ((net_c.bytes_sent + net_c.bytes_recv) - _last_net[1]) / dt / 1024
+                    net = 0.0 if dt <= 0 else ((net_c.bytes_sent + net_c.bytes_recv) - _last_net[1]) / dt / 1024
                 _last_net[0], _last_net[1] = now, net_c.bytes_sent + net_c.bytes_recv
-                return self._json({"agent": True, "cpu": cpu, "mem": mem,
-                                   "net": round(max(0.0, net), 1),
-                                   "vol_ok": VOL_OK, "vol_err": vol_err,
-                                   "media_ok": MEDIA_OK, "backend": BACKEND,
-                                   "uptime": round(time.time() - psutil.boot_time()),
-                                   "ffmpeg": bool(FFMPEG),
-                                   "time": datetime.datetime.now().isoformat()})
+                return self._json({
+                    "agent": True,
+                    "cpu": cpu,
+                    "mem": mem,
+                    "net": round(max(0.0, net), 1),
+                    "vol_ok": VOL_OK,
+                    "vol_err": vol_err,
+                    "media_ok": MEDIA_OK,
+                    "backend": BACKEND,
+                    "uptime": round(time.time() - psutil.boot_time()),
+                    "ffmpeg": bool(FFMPEG),
+                    "time": datetime.datetime.now().isoformat(),
+                })
             if path == "/api/media":
                 with _media_lock:
                     snap = dict(media)
@@ -788,9 +1161,7 @@ class Handler(SimpleHTTPRequestHandler):
                 rel = (q.get("p") or [""])[0]
                 real = safe_media_path(rel)
                 if real is None or not os.path.isdir(real):
-                    return self._json({"ok": False,
-                                       "err": "папка недоступна: %s" % MEDIA_ROOT,
-                                       "root": MEDIA_ROOT}, code=404)
+                    return self._json({"ok": False, "err": "папка недоступна: %s" % MEDIA_ROOT, "root": MEDIA_ROOT}, code=404)
                 dirs, files = [], []
                 try:
                     for name in os.listdir(real):
@@ -800,12 +1171,10 @@ class Handler(SimpleHTTPRequestHandler):
                         elif os.path.splitext(name)[1].lower() in VIDEO_EXT:
                             files.append(name)
                 except Exception as e:
-                    return self._json({"ok": False, "err": str(e),
-                                       "root": MEDIA_ROOT}, code=500)
+                    return self._json({"ok": False, "err": str(e), "root": MEDIA_ROOT}, code=500)
                 dirs.sort(key=_nat_key)
                 files.sort(key=_nat_key)
-                return self._json({"ok": True, "path": rel, "root": MEDIA_ROOT,
-                                   "dirs": dirs, "files": files})
+                return self._json({"ok": True, "path": rel, "root": MEDIA_ROOT, "dirs": dirs, "files": files})
             if path == "/api/media/file":
                 q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 rel = (q.get("p") or [""])[0]
@@ -931,8 +1300,7 @@ class Handler(SimpleHTTPRequestHandler):
                 except Exception as e:
                     return self._json({"ok": False, "err": str(e)}, code=500)
             if path == "/api/characters":
-                return self._json({"ok": True, "count": len(chars_cached()),
-                                   "characters": chars_cached()})
+                return self._json({"ok": True, "count": len(chars_cached()), "characters": chars_cached()})
             if path == "/api/characters/sync":
                 return self._json(chars_sync())
             return super().do_GET()
@@ -944,6 +1312,20 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         try:
             path = urllib.parse.urlparse(self.path).path
+            if path == "/api/media/prewarm":
+                ln = int(self.headers.get("Content-Length") or 0)
+                try:
+                    req = json.loads(self.rfile.read(ln).decode("utf-8") or "{}")
+                except Exception:
+                    req = {}
+                q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                rel = req.get("p") or (q.get("p") or [""])[0]
+                step = req.get("step") or (q.get("step") or [CFG["prewarm_step"]])[0]
+                real = safe_media_path(rel)
+                if real is None or not os.path.isfile(real):
+                    return self._json({"ok": False, "err": "файл не найден"}, code=404)
+                started = schedule_prewarm(real, step)
+                return self._json({"ok": True, "scheduled": started, "step": int(step)})
             if path == "/api/media/cmd":
                 ln = int(self.headers.get("Content-Length") or 0)
                 req = json.loads(self.rfile.read(ln).decode("utf-8") or "{}")
@@ -968,31 +1350,40 @@ class Handler(SimpleHTTPRequestHandler):
                 req = json.loads(self.rfile.read(ln).decode("utf-8") or "{}")
                 if not VOL_OK:
                     return self._json({"ok": False, "err": vol_err})
-                if "set" in req: vol_set(req["set"])
-                if req.get("mute") is True: vol_mute()
+                if "set" in req:
+                    vol_set(req["set"])
+                if req.get("mute") is True:
+                    vol_mute()
                 return self._json({"ok": True, "volume": vol_get()})
             return self._json({"ok": False, "err": "unknown"}, code=404)
         except Exception:
             traceback.print_exc()
             return self._json({"ok": False, "err": "internal"}, code=500)
 
+
 def main():
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    print("TABLO agent v6.5 · порт %s" % PORT)
+    print("TABLO agent v6.6 · порт %s" % PORT)
+    print("Конфиг: %s" % CONFIG_PATH)
     print("UID Genshin: %s" % GENSHIN_UID)
-    print("Медиатека: %s (доступна: %s)" % (MEDIA_ROOT, os.path.isdir(MEDIA_ROOT)))
+    print("Медиатека: %s (доступна: %s)" % (MEDIA_ROOT, bool(MEDIA_ROOT) and os.path.isdir(MEDIA_ROOT)))
+    print("Кэш превью: %s (лимит: %s, таймаут: %ss, шаг prewarm: %ss)" % (
+        THUMB_CACHE_DIR, CFG["thumb_concurrency"], CFG["thumb_timeout"], CFG["prewarm_step"]
+    ))
     print("Прогресс: %s" % PROGRESS_PATH)
     print("ffmpeg: %s | ffprobe: %s" % (FFMPEG or "НЕ НАЙДЕН", FFPROBE or "НЕ НАЙДЕН"))
     print("Кэш иконок GI: %s (общий с Enka)" % GI_DIR)
-    if not os.path.isdir(MEDIA_ROOT):
-        print("ВНИМАНИЕ: папка медиатеки не найдена — поправь config.json (media_root)")
-    if not VOL_OK: print("pycaw недоступен: %s" % vol_err)
-    if not MEDIA_OK: print("SMTC недоступен: pip install winsdk")
+    if not MEDIA_ROOT or not os.path.isdir(MEDIA_ROOT):
+        print("ВНИМАНИЕ: папка медиатеки не найдена — задай media_root в config.json, TABLO_MEDIA_ROOT или --media-root")
+    if not VOL_OK:
+        print("pycaw недоступен: %s" % vol_err)
+    if not MEDIA_OK:
+        print("SMTC недоступен: pip install winsdk")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
 
+
 if __name__ == "__main__":
     main()
-
